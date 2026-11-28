@@ -73,13 +73,16 @@ test('returning from bot starts a fresh read even if a pre-purchase request was 
   const held = new Promise<void>(resolve => { release = resolve })
   await page.route('**/api/user/profile', async route => {
     reads++
-    const first = reads === 1
-    if (first) await held
+    const first = reads < 3
+    if (reads === 2) await held
     await route.fulfill({ json: { ...snapshot, user: { ...snapshot.user, firstName: first ? 'До покупки' : 'После обновления' } } })
   })
   await page.route('**/api/tariffs', route => route.fulfill({ json: tariffs }))
   await context.route('https://t.me/**', route => route.fulfill({ body: 'Test bot destination' }))
-  await page.goto('/tariffs')
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Обновить данные', exact: true }).click()
+  await expect.poll(() => reads).toBe(2)
+  await page.getByRole('navigation').getByRole('link', { name: 'Тарифы', exact: true }).click()
   const popupPromise = context.waitForEvent('page')
   await page.getByRole('button', { name: 'Купить в боте' }).first().click()
   const popup = await popupPromise
@@ -88,7 +91,7 @@ test('returning from bot starts a fresh read even if a pre-purchase request was 
   await page.bringToFront()
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   release()
-  await expect.poll(() => reads).toBe(2)
+  await expect.poll(() => reads).toBe(3)
   await expect(page.getByText('После обновления', { exact: true })).toBeVisible()
 })
 
@@ -242,6 +245,8 @@ test('mascot follows loading, error and retry states without blocking recovery',
   await expect(page.locator('.preloader')).toHaveCount(0, { timeout: 4000 })
   const waiting = page.locator('.state-mascot.waiting img')
   await expect(page.getByText('Загружаем данные…', { exact: true })).toBeVisible()
+  await expect(page.getByRole('status', { name: 'Загружаем баланс', exact: true })).toBeVisible()
+  await expect(page.locator('.balance-value')).toHaveCount(0)
   await expect(waiting).toBeVisible()
   await waiting.evaluate((image: HTMLImageElement) => image.decode())
   expect(await waiting.evaluate(el => getComputedStyle(el).animationName)).toBe('none')
@@ -251,14 +256,73 @@ test('mascot follows loading, error and retry states without blocking recovery',
   await expect(sad).toBeVisible()
   await sad.evaluate((image: HTMLImageElement) => image.decode())
   await expect(page.getByRole('alert')).toHaveText('Сервис временно недоступен')
+  await expect(page.locator('.balance-skeleton')).toHaveCount(0)
+  await expect(page.locator('.balance-value')).toHaveText('—')
+  for (const name of ['Главная', 'Тарифы', 'Партнёрам', 'Профиль']) {
+    await page.getByRole('navigation').getByRole('link', { name, exact: true }).click()
+    await expect(page.getByRole('alert')).toHaveText('Сервис временно недоступен')
+    await expect(page.locator('main h1, main .brand-hero, main .currency-switch, main .tariff')).toHaveCount(0)
+  }
+  const content = (await page.locator('.page-content').boundingBox())!
+  const mascot = (await page.locator('.state-mascot').boundingBox())!
+  const retry = (await page.getByRole('button', { name: 'Повторить', exact: true }).boundingBox())!
+  expect(Math.abs((mascot.y + retry.y + retry.height) / 2 - (content.y + content.height / 2))).toBeLessThan(3)
   await page.screenshot({ path: '_local/test-results/browser/state-error.png' })
   failed = false
   held = new Promise<void>(resolve => { release = resolve })
   await page.getByRole('button', { name: 'Повторить', exact: true }).click()
   await expect(waiting).toBeVisible()
   await expect(page.getByRole('button', { name: 'Повторить', exact: true })).toHaveCount(0)
+  await expect(page.locator('.balance-skeleton')).toBeVisible()
   await expect(page.getByText('Загружаем данные…', { exact: true })).toBeVisible()
   release()
   await expect(page.getByText(key, { exact: true })).toBeVisible()
   await expect(page.locator('.state-mascot')).toHaveCount(0)
+  await expect(page.locator('.balance-skeleton')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Профиль', exact: true })).toBeVisible()
+})
+
+test('404 keeps the unknown URL and both home links navigate without reloading', async ({ page }) => {
+  await fixture(page)
+  await page.goto('/missing/nested-page?from=test')
+  await expect(page.getByRole('heading', { name: 'Страница не найдена', exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/\/missing\/nested-page\?from=test$/)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Страница не найдена', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'На главную', exact: true }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.locator('.preloader')).toHaveCount(0)
+  await page.getByRole('navigation').getByRole('link', { name: 'Профиль', exact: true }).click()
+  await page.getByRole('link', { name: 'STRAUS VPN — на главную', exact: true }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.locator('.preloader')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Ваш VPN', exact: true })).toBeVisible()
+})
+
+for (const status of [500, 401]) {
+  test(`404 remains available when account API returns ${status}`, async ({ page }) => {
+    await page.route('**/api/user/profile', route => route.fulfill({ status, json: { error: status === 401 ? 'unauthorized' : 'server' } }))
+    await page.goto('/unknown-page')
+    await expect(page.getByRole('heading', { name: 'Страница не найдена', exact: true })).toBeVisible()
+    await expect(page.locator('.session, .state')).toHaveCount(0)
+    await page.getByRole('link', { name: 'STRAUS VPN — на главную', exact: true }).click()
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByRole('heading', { name: 'Страница не найдена', exact: true })).toHaveCount(0)
+    await expect(page.getByText(status === 401 ? 'Откройте приложение заново из Telegram' : 'Сервис временно недоступен', { exact: true })).toBeVisible()
+  })
+}
+
+test('tariff failure hides the page heading and controls, retry restores the catalogue', async ({ page }) => {
+  await fixture(page)
+  let failed = true
+  await page.route('**/api/tariffs', route => route.fulfill(failed
+    ? { status: 502, json: { error: 'upstream' } }
+    : { json: tariffs }))
+  await page.goto('/tariffs')
+  await expect(page.getByRole('alert')).toHaveText('Сервис временно недоступен')
+  await expect(page.locator('main h1, .currency-switch, .payment-note, .tariff')).toHaveCount(0)
+  failed = false
+  await page.getByRole('button', { name: 'Повторить', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Тарифы', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Купить в боте', exact: true })).toHaveCount(4)
 })

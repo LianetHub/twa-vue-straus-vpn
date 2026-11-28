@@ -1,5 +1,5 @@
-import { requireUser, sendAuthError, type NodeRequest, type NodeResponse } from './_lib/telegram-auth'
-import { botTariffs } from '../src/content/bot-tariffs'
+import { requireUser, sendAuthError, type NodeRequest, type NodeResponse } from './_lib/telegram-auth.js'
+import { botTariffs } from '../src/content/bot-tariffs.js'
 
 /** Prices observed in SaleBot invoice calculators on 2026-11-28. No purchase API. */
 

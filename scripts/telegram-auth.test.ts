@@ -10,13 +10,13 @@ import path from 'node:path'
 import { after, before, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import authHandler from '../api/telegram/auth'
+import authHandler from '../api/telegram/auth.js'
 import {
   AUTH_MAX_AGE_SEC,
   verifyInitData,
   type NodeRequest,
   type NodeResponse,
-} from '../api/_lib/telegram-auth'
+} from '../api/_lib/telegram-auth.js'
 
 const SAMPLE_TOKEN = 'fixture-only-invalid-telegram-token'
 const SAMPLE_AUTH_DATE = 1_662_771_648

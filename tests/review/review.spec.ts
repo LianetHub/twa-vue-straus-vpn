@@ -104,6 +104,21 @@ for (const width of [320, 375, 430]) {
   })
 }
 
+test('static review serves 404 on a direct nested URL and logo returns home', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto('/missing/nested-page')
+  await expect(page.getByRole('heading', { name: 'Страница не найдена', exact: true })).toBeVisible()
+  await expect(page.locator('.preloader')).toHaveCount(0)
+  expect(await page.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await page.screenshot({ path: '_local/test-results/review/not-found-320.png' })
+  await page.getByRole('link', { name: 'На главную', exact: true }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await page.getByRole('navigation').getByRole('link', { name: 'Тарифы', exact: true }).click()
+  await page.getByRole('link', { name: 'STRAUS VPN — на главную', exact: true }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.locator('.preloader')).toHaveCount(0)
+})
+
 test('persistent loader is inspectable and reduced motion stops it', async ({ page }) => {
   await page.clock.install({ time: 0 })
   await page.clock.pauseAt(1000)

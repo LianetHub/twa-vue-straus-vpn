@@ -11,12 +11,14 @@ const props = withDefaults(
     error?: ErrorKind | null
     empty?: boolean
     retrying?: boolean
+    fill?: boolean
   }>(),
   {
     loading: false,
     error: null,
     empty: false,
     retrying: false,
+    fill: false,
   },
 )
 
@@ -28,12 +30,12 @@ const message = computed(() => (props.error ? errorMessage(props.error) : ''))
 </script>
 
 <template>
-  <div v-if="loading" class="state" role="status" aria-live="polite">
+  <div v-if="loading" class="state" :class="{ fill }" role="status" aria-live="polite">
     <StateMascot mood="waiting" />
     <p class="message">Загружаем данные…</p>
     <p class="hint">Страус уже в пути. Ещё немного.</p>
   </div>
-  <div v-else-if="error" class="state">
+  <div v-else-if="error" class="state" :class="{ fill }">
     <StateMascot :mood="retrying ? 'waiting' : 'sad'" />
     <p class="message" role="alert">{{ message }}</p>
     <AppButton :loading="retrying" @click="$emit('retry')">Повторить</AppButton>
@@ -57,5 +59,6 @@ const message = computed(() => (props.error ? errorMessage(props.error) : ''))
   font-weight: 700;
   line-height: 1.3;
 }
+.state.fill { flex: 1; justify-content: center; }
 .hint { margin: 0; color: #456177; font-size: 0.875rem; }
 </style>

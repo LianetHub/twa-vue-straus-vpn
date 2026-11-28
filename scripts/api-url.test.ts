@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { apiUrl } from '../src/utils/api-url'
+import { apiUrl } from '../src/utils/api-url.js'
 
 it('does not send Telegram authorization to another origin or a non-API URL', () => {
   assert.equal(apiUrl('', '/api/user/profile', 'https://app.test'), 'https://app.test/api/user/profile')

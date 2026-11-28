@@ -1,6 +1,6 @@
-import type { TelegramUser } from '../api/_lib/telegram-auth'
-import type { AccountSnapshot } from '../src/types/account'
-import { SALEBOT_GROUP_ID, SalebotError, type SalebotClient } from './salebot'
+import type { TelegramUser } from '../api/_lib/telegram-auth.js'
+import type { AccountSnapshot } from '../src/types/account.js'
+import { SALEBOT_GROUP_ID, SalebotError, type SalebotClient } from './salebot.js'
 
 /** No callbacks, no stale bonus snapshots, no inference of expiry from paid=1. */
 export async function readAccount(user: TelegramUser, client: SalebotClient, keyField = ''): Promise<AccountSnapshot> {

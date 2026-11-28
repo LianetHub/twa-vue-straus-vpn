@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs'
 
 const env = { ...process.env, VITE_USE_MOCKS: 'false', VITE_API_BASE_URL: '' }
 for (const [script, args] of [
+  ['scripts/check-functions-build.mjs', []],
   ['node_modules/vue-tsc/bin/vue-tsc.js', ['-b']],
   ['node_modules/vite/bin/vite.js', ['build', '--config', 'vite.review.config.ts']],
 ]) {

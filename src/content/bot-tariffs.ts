@@ -1,4 +1,4 @@
-import type { BotTariff } from '../types/account'
+import type { BotTariff } from '../types/account.js'
 
 /** Observed SaleBot invoice prices, not a currency conversion or a payment API. */
 export const botTariffs: BotTariff[] = [

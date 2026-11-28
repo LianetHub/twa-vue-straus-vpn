@@ -10,9 +10,9 @@ import {
   sendAuthError,
   type NodeRequest,
   type NodeResponse,
-} from '../_lib/telegram-auth'
-import { readAccount } from '../../lib/account'
-import { createLiveTransport, createSalebotClient } from '../../lib/salebot'
+} from '../_lib/telegram-auth.js'
+import { readAccount } from '../../lib/account.js'
+import { createLiveTransport, createSalebotClient } from '../../lib/salebot.js'
 
 export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   const method = (req.method ?? '').toUpperCase()

@@ -1,8 +1,8 @@
 import { createServer } from 'node:http'
-import profile from '../api/user/profile'
-import tariffs from '../api/tariffs'
-import auth from '../api/telegram/auth'
-import type { NodeRequest, NodeResponse } from '../api/_lib/telegram-auth'
+import profile from '../api/user/profile.js'
+import tariffs from '../api/tariffs.js'
+import auth from '../api/telegram/auth.js'
+import type { NodeRequest, NodeResponse } from '../api/_lib/telegram-auth.js'
 
 /** Local adapter for the same handlers used by Vercel. No mock auth bypass. */
 export function createLocalApi() {

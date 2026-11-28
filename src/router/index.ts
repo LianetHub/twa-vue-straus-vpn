@@ -65,7 +65,9 @@ routes.push(
   },
   {
     path: '/:pathMatch(.*)*',
-    redirect: '/',
+    name: 'not-found',
+    component: () => import('@/views/NotFoundView.vue'),
+    meta: { title: 'Страница не найдена', telegramBack: true },
   },
 )
 

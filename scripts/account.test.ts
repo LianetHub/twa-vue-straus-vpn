@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import profile from '../api/user/profile'
-import type { NodeRequest, NodeResponse } from '../api/_lib/telegram-auth'
+import profile from '../api/user/profile.js'
+import type { NodeRequest, NodeResponse } from '../api/_lib/telegram-auth.js'
 
 const token = 'account-test-token'
 const originalFetch = globalThis.fetch

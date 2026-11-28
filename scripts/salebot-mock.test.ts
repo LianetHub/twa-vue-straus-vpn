@@ -5,14 +5,14 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { MOCK_PLATFORM_ID, MOCK_SALEBOT_CLIENT_ID, createMockTransport } from '../lib/salebot-mock'
+import { MOCK_PLATFORM_ID, MOCK_SALEBOT_CLIENT_ID, createMockTransport } from '../lib/salebot-mock.js'
 import {
   DRAFT_VARIABLE_KEYS,
   SALEBOT_GROUP_ID,
   SalebotError,
   createLiveTransport,
   createSalebotClient,
-} from '../lib/salebot'
+} from '../lib/salebot.js'
 
 describe('salebot mock transport', () => {
   const client = createSalebotClient(createMockTransport())

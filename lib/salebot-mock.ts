@@ -9,7 +9,7 @@ import {
   SALEBOT_GROUP_ID,
   type SalebotRequest,
   type SalebotTransport,
-} from './salebot'
+} from './salebot.js'
 
 /** Внутренний id карточки мока. Не id Telegram. */
 export const MOCK_SALEBOT_CLIENT_ID = 91_001

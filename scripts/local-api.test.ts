@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { it } from 'node:test'
 import type { AddressInfo } from 'node:net'
-import { createLocalApi } from './local-api'
+import { createLocalApi } from './local-api.js'
 
 it('serves the real handlers locally and never rewrites unknown APIs to HTML', async () => {
   const previous = process.env.TELEGRAM_BOT_TOKEN

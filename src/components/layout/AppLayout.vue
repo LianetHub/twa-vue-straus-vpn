@@ -6,6 +6,7 @@ import AppToast from '@/components/common/AppToast.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import AppNavigation from '@/components/layout/AppNavigation.vue'
 import StateMascot from '@/components/common/StateMascot.vue'
+import ScreenState from '@/components/common/ScreenState.vue'
 import { useOnline } from '@/composables/useOnline'
 import { sessionRejected } from '@/services/session'
 import { bindBackButton, getLaunchFirstName, setBackButtonVisible } from '@/services/telegram'
@@ -23,6 +24,9 @@ const sessionMessage = errorMessage('unauthorized')
 const router = useRouter()
 const route = useRoute()
 const screen = ref<HTMLElement | null>(null)
+const waitingForAccount = computed(() => account.snapshot === null && account.error === null)
+const isNotFound = computed(() => route.name === 'not-found')
+const showAccountState = computed(() => route.name !== 'ui' && !isNotFound.value && account.snapshot === null)
 
 function refreshAfterBot() {
   if (document.visibilityState === 'visible' && consumeBotReturn()) void account.refreshAfterReturn()
@@ -64,13 +68,16 @@ watch(
 <template>
   <div class="layout">
     <main ref="screen" class="layout-screen">
-      <AppHeader :name="headerName" :balance-stars="account.balanceStars" />
+      <AppHeader :name="headerName" :balance-stars="account.balanceStars" :balance-loading="account.loading || waitingForAccount" />
       <OfflineBanner v-if="!online || account.error?.kind === 'timeout'" :loading="account.loading" @retry="account.fetch(true)" />
-      <div v-if="sessionRejected" class="session">
+      <div v-if="sessionRejected && !isNotFound" class="session">
         <StateMascot mood="sad" />
         <p class="session-message">{{ sessionMessage }}</p>
       </div>
-      <RouterView v-else />
+      <div v-else class="page-content">
+        <ScreenState v-if="showAccountState" fill :loading="waitingForAccount" :error="account.error?.kind" :retrying="account.loading" @retry="account.fetch(true)" />
+        <RouterView v-else />
+      </div>
     </main>
     <AppNavigation />
     <AppToast />
@@ -90,6 +97,8 @@ watch(
 }
 
 .layout-screen {
+  display: flex;
+  flex-direction: column;
   position: relative;
   flex: 1;
   min-width: 0;
@@ -100,8 +109,11 @@ watch(
   scroll-padding-top: calc(#{$size-header} + #{$space-screen} + var(--inset-top) + 0.25rem);
   overscroll-behavior: contain;
 }
+.page-content { display: flex; flex-direction: column; flex: 1 0 auto; min-width: 0; }
+.page-content > :deep(.screen), .page-content > :deep(.home) { flex: 1; }
 
 .session {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 1rem;

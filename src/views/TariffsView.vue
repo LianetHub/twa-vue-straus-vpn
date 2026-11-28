@@ -37,6 +37,7 @@ onMounted(load)
 
 <template>
   <div class="screen">
+    <ScreenState fill :loading="tariffs === null && !error" :error="error?.kind" :retrying="loading" @retry="load">
     <h1 class="title">Тарифы</h1>
     <p class="intro">Выберите удобный способ оплаты и срок подписки</p>
     <div class="currency-switch" :class="{ 'is-usdt': currency === 'usdt' }" role="group" aria-label="Способ оплаты">
@@ -45,7 +46,6 @@ onMounted(load)
       <button type="button" :aria-pressed="currency === 'usdt'" @click="currency = 'usdt'"><Coins aria-hidden="true" />USDT</button>
     </div>
     <p class="payment-note">{{ currency === 'stars' ? 'Оплата звёздами Telegram через бот' : 'Оплата USDT через CryptoBot — счёт создаётся в боте' }}</p>
-    <ScreenState :loading="tariffs === null && !error" :error="error?.kind" :retrying="loading" @retry="load">
       <AppCard v-for="tariff in tariffs" :key="tariff.id" class="tariff">
         <div class="tariff-heading">
           <h2>{{ tariff.title }}</h2>

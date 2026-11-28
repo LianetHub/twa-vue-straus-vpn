@@ -1,6 +1,6 @@
 import { once } from 'node:events'
 import { createServer, loadEnv } from 'vite'
-import { createLocalApi } from './local-api'
+import { createLocalApi } from './local-api.js'
 
 const env = loadEnv('development', process.cwd(), '')
 for (const name of ['SALEBOT_API_KEY', 'SALEBOT_API_URL', 'SALEBOT_VPN_KEY_FIELD', 'TELEGRAM_BOT_TOKEN']) {

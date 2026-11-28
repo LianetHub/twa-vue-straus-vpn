@@ -10,7 +10,7 @@ import {
   sendAuthError,
   type NodeRequest,
   type NodeResponse,
-} from '../_lib/telegram-auth'
+} from '../_lib/telegram-auth.js'
 
 export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   const method = (req.method ?? '').toUpperCase()

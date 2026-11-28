@@ -12,6 +12,7 @@
     "dev:review": "vite --config vite.review.config.ts --host 127.0.0.1 --port 5175 --strictPort",
     "preview:review": "vite preview --config vite.review.config.ts --host 127.0.0.1 --port 5175 --strictPort",
     "check:build": "node scripts/check-live-build.mjs",
+    "check:functions": "node scripts/check-functions-build.mjs",
     "preview": "vite preview",
     "test:browser": "playwright test",
     "test:review": "playwright test --config playwright.review.config.ts",
