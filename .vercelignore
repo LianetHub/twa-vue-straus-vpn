@@ -1,0 +1,9 @@
+_local/
+.git/
+.env
+.env.*
+!.env.example
+.salebot/
+test-results/
+playwright-report/
+*.tsbuildinfo

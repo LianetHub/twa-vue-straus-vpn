@@ -1,0 +1,91 @@
+@use "../abstracts/variables" as *;
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  // 16 / 375 * 100 = 4.266667. На 375px 1rem = 16px.
+  // 16px только в потолке корня: rem здесь зациклился бы на самом себе.
+  font-size: min(4.266667vw, 16px);
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: $layout-min-width;
+  height: 100%;
+  min-height: 100%;
+  background: $color-bg;
+  color: $color-ink;
+  font-family: $font-family;
+  font-weight: 400;
+  line-height: $line-height-base;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+#app {
+  width: 100%;
+  max-width: $layout-max-width;
+  height: 100%;
+  min-height: 100%;
+  margin-inline: auto;
+}
+
+:root {
+  --font-family: #{$font-family};
+  --color-ink: #{$color-ink};
+  --color-bg: #{$color-bg};
+  --color-card: #{$color-card};
+  --color-surface: #{$color-surface};
+  --color-accent: #{$color-accent};
+  --color-success: #{$color-success};
+  --color-warning: #{$color-warning};
+  --color-danger: #{$color-danger};
+  --color-neutral: #{$color-neutral};
+  --gradient-sky: #{$gradient-sky};
+  --radius-card: #{$radius-card};
+  --radius-button: #{$radius-button};
+  --border-width: #{$border-width};
+  --button-edge: #{$button-edge};
+  --shadow-button: #{$shadow-button};
+  --space-screen: #{$space-screen};
+  --size-button: #{$size-button};
+  --size-header: #{$size-header};
+  --size-nav: #{$size-nav};
+  --size-topup: #{$size-topup};
+  --font-size-display: #{$font-size-display};
+  --line-height-base: #{$line-height-base};
+  --layout-max-width: #{$layout-max-width};
+  --layout-min-width: #{$layout-min-width};
+  --z-header: #{$z-header};
+  --z-nav: #{$z-nav};
+  --z-offline: #{$z-offline};
+  --z-modal: #{$z-modal};
+  --z-toast: #{$z-toast};
+  --z-preloader: #{$z-preloader};
+  --duration-fast: #{$duration-fast};
+  --duration-base: #{$duration-base};
+  --duration-screen: #{$duration-screen};
+  --duration-preloader: #{$duration-preloader};
+
+  // Кромка устройства одна: переменная viewport SDK, если Telegram её выставил.
+  // env(safe-area-inset-*) — тот же отступ и только запас, когда переменной нет.
+  // Их не складываем. content-safe-area — полоса самого Telegram поверх кромки,
+  // в env() её нет. Вне Mini App этой переменной нет, добавка остаётся 0px.
+  --inset-top: calc(
+    var(--tg-viewport-content-safe-area-inset-top, 0px) +
+    var(--tg-viewport-safe-area-inset-top, env(safe-area-inset-top, 0px))
+  );
+  --inset-bottom: calc(
+    var(--tg-viewport-content-safe-area-inset-bottom, 0px) +
+    var(--tg-viewport-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
+  );
+}

@@ -1,0 +1,75 @@
+// Базовая ширина макета — 375px. Отдельного артборда нет.
+// Скриншоты 1080×2340 — кадр телефона. Левый край карточки на главной
+// ≈ 44px кадра → 44 × 375 / 1080 ≈ 15.3px, то есть экранный отступ 1rem.
+// Коэффициент корня: 16 / 375 * 100 = 4.266667vw. На 375px 1rem = 16px.
+//
+// Замеры со скриншотов главной, профиля, лендинга и подарка
+// (CSS-пиксели макета 375):
+// фон приложения      #FBFCF7   главная и профиль, сплошная заливка
+// карточка            #E9F8FF
+// поверхность         #FFFFFF
+// текст и обводка     #061E3A   пипетка; ориентир ТЗ был #0F172A
+// жёлтая кнопка       #FFDA33
+// нижняя кромка       ~5px, тот же цвет, что текст
+// радиус карточки     ~14px
+// радиус кнопки       ~8px
+// высота тела кнопки  ~50px
+// обводка кнопки      ~2px
+// отступ экрана       ~16px
+// глиф «2»            ~83px по высоте краски
+// небо лендинга       #C5ECFD → #D4F2FD → #E7F8FF
+// шапка-карточка      209px кадра → 72.6px, токен 73px
+// полоса вкладок      195px кадра → 67.7px, токен 68px
+// круг «+»            79px кадра → 27.4px, токен 27px
+// Карточки на кадре без тёмной обводки. Обводка — отдельный миксин.
+
+$font-family: "Rubik", sans-serif;
+
+$color-ink: #061e3a;
+$color-bg: #fbfcf7;
+$color-card: #e9f8ff;
+$color-surface: #ffffff;
+$color-accent: #ffda33;
+$color-outline: #c1dfea;
+
+$gradient-sky: linear-gradient(160deg, #c5ecfd 0%, #d4f2fd 55%, #e7f8ff 100%);
+
+$radius-card: 1.25rem;
+$radius-button: 0.875rem;
+
+$border-width: 0.125rem;
+$button-edge: 0.3125rem;
+$shadow-button: 0 $button-edge 0 0 $color-ink;
+
+// На скриншотах статусов нет. Служебные заливки бейджа и ошибки поля:
+// текст остаётся $color-ink, warning совпадает с акцентом кнопки.
+$color-success: #d8f5c8;
+$color-warning: $color-accent;
+$color-danger: #ffd0d0;
+$color-neutral: $color-surface;
+
+$space-screen: 1rem;
+$size-button: 3.125rem;
+$size-header: 4.5625rem;
+$size-nav: 4.25rem;
+$size-topup: 1.6875rem;
+$font-size-display: 5rem;
+$line-height-base: 1.4;
+
+$layout-max-width: 23.4375rem;
+$layout-min-width: 20rem;
+
+$z-header: 20;
+$z-nav: 20;
+$z-offline: 30;
+$z-modal: 40;
+$z-toast: 45;
+$z-preloader: 50;
+
+$duration-fast: 0.15s;
+$duration-base: 0.25s;
+$duration-screen: 0.35s;
+$duration-preloader: 1.5s;
+
+// Custom properties для этих переменных пишутся в base/_global.scss.
+// Здесь только значения: @use из компонента не должен копировать :root.

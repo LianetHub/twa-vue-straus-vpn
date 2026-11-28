@@ -1,0 +1,264 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const key = 'vmess://' + 'c3ludGhldGljLWtleQ=='.repeat(40)
+const snapshot = {
+  user: { id: 42, firstName: 'Проверка интерфейса', username: null }, clientFound: true,
+  subscription: { status: 'unknown', endsAt: null, deviceLimit: 2, devicesConnected: null, vpnKey: key, keyState: 'available' },
+  referrals: { link: 'https://t.me/Ctrausbot?start=ref_1001' },
+}
+const tariffs = [
+  { id: '1m', title: '1 месяц', months: 1, priceStars: 99, priceUsdt: 1.5 },
+  { id: '3m', title: '3 месяца', months: 3, priceStars: 249, priceUsdt: 4 },
+  { id: '6m', title: '6 месяцев', months: 6, priceStars: 449, priceUsdt: 7 },
+  { id: '12m', title: '12 месяцев', months: 12, priceStars: 790, priceUsdt: 12 },
+]
+
+async function fixture(page: Page) {
+  let reads = 0
+  await page.route('**/api/user/profile', async route => { reads++; await route.fulfill({ json: snapshot }) })
+  await page.route('**/api/tariffs', route => route.fulfill({ json: tariffs }))
+  return () => reads
+}
+
+for (const width of [320, 375, 430, 1280]) {
+  test(`four tabs and long key fit at ${width}px without claiming active subscription`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    const errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    const reads = await fixture(page)
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: 'Ваш VPN', exact: true })).toBeVisible()
+    for (const [tab, heading] of [['Тарифы', 'Тарифы'], ['Профиль', 'Профиль'], ['Партнёрам', 'Партнёрам'], ['Главная', 'Ваш VPN']]) {
+      await page.getByRole('navigation').getByRole('link', { name: tab, exact: true }).click()
+      await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+      expect(await page.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    }
+    await expect(page.getByText('Подписка активна', { exact: true })).toHaveCount(0)
+    await expect(page.getByText('устройств подключено', { exact: true })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Пополнить баланс' })).toBeVisible()
+    await expect(page.locator('.balance-value')).toHaveText('—')
+    await expect(page.getByRole('link', { name: /Подарить/ })).toHaveCount(0)
+    expect(reads()).toBe(1)
+    expect(errors).toEqual([])
+    await page.screenshot({ path: `_local/test-results/browser/home-${width}.png` })
+  })
+}
+
+test('purchase opens only the bot and returning refreshes reads without creating a payment', async ({ page, context }) => {
+  const reads = await fixture(page)
+  const apiWrites: string[] = []
+  page.on('request', req => { if (req.url().includes('/api/') && req.method() !== 'GET') apiWrites.push(req.url()) })
+  await context.route('https://t.me/**', route => route.fulfill({ body: 'Test bot destination' }))
+  await page.goto('/tariffs')
+  await expect(page.getByRole('button', { name: 'Купить в боте' })).toHaveCount(4)
+  await expect(page.getByText('99 ⭐', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'USDT', exact: true }).click()
+  await expect(page.getByText('1.5 USDT', { exact: true })).toBeVisible()
+  const popupPromise = context.waitForEvent('page')
+  await page.getByRole('button', { name: 'Купить в боте' }).first().click()
+  const popup = await popupPromise
+  await expect(popup).toHaveURL('https://t.me/Ctrausbot')
+  await popup.close()
+  await page.bringToFront()
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect.poll(reads).toBe(2)
+  expect(apiWrites).toEqual([])
+  await expect(page.getByText(/Оплата прошла|Оплачено|Успешная оплата/)).toHaveCount(0)
+})
+
+test('returning from bot starts a fresh read even if a pre-purchase request was still pending', async ({ page, context }) => {
+  let reads = 0
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/api/user/profile', async route => {
+    reads++
+    const first = reads === 1
+    if (first) await held
+    await route.fulfill({ json: { ...snapshot, user: { ...snapshot.user, firstName: first ? 'До покупки' : 'После обновления' } } })
+  })
+  await page.route('**/api/tariffs', route => route.fulfill({ json: tariffs }))
+  await context.route('https://t.me/**', route => route.fulfill({ body: 'Test bot destination' }))
+  await page.goto('/tariffs')
+  const popupPromise = context.waitForEvent('page')
+  await page.getByRole('button', { name: 'Купить в боте' }).first().click()
+  const popup = await popupPromise
+  await expect(popup).toHaveURL('https://t.me/Ctrausbot')
+  await popup.close()
+  await page.bringToFront()
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  release()
+  await expect.poll(() => reads).toBe(2)
+  await expect(page.getByText('После обновления', { exact: true })).toBeVisible()
+})
+
+test('unavailable routes redirect and profile copies only its own saved key', async ({ page, context }) => {
+  await fixture(page)
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/gift')
+  await expect(page).toHaveURL(/\/tariffs$/)
+  await page.goto('/topup')
+  await expect(page.getByRole('heading', { name: 'Пополнение баланса', exact: true })).toBeVisible()
+  await expect(page.getByText('Баланс и пополнение в приложении пока недоступны. Подписку можно оплатить в боте.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Продолжить' })).toHaveCount(0)
+  await expect(page.locator('.balance-value')).toHaveText('—')
+  await page.getByRole('navigation').getByRole('link', { name: 'Профиль', exact: true }).click()
+  await page.getByRole('button', { name: 'Скопировать', exact: true }).click()
+  await expect(page.getByText('Ключ скопирован', { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(key)
+  await page.getByText('Как подключить VPN', { exact: true }).click()
+  await expect(page.getByText(/Вставить из буфера обмена/)).toBeVisible()
+  await expect(page.getByText('Инструкция появится после согласования')).toHaveCount(0)
+  await expect(page.getByText('История платежей', { exact: true })).toHaveCount(0)
+})
+
+test('network failures expose retry, no mock fallback, and 401 removes a displayed key', async ({ page }) => {
+  let rejected = false
+  let failed = true
+  await page.route('**/api/user/profile', route => route.fulfill(rejected
+    ? { status: 401, json: { error: 'unauthorized' } }
+    : failed ? { status: 502, json: { error: 'upstream' } } : { json: snapshot }))
+  await page.goto('/profile')
+  await expect(page.getByRole('button', { name: 'Повторить', exact: true })).toBeVisible()
+  await expect(page.getByText('Демонстрационные данные')).toHaveCount(0)
+  failed = false
+  await page.getByRole('button', { name: 'Повторить', exact: true }).click()
+  await expect(page.getByText(key, { exact: true })).toBeVisible()
+  rejected = true
+  await page.getByRole('button', { name: 'Обновить данные', exact: true }).click()
+  await expect(page.getByText(key, { exact: true })).toHaveCount(0)
+  await expect(page.getByText(/Откройте приложение/)).toBeVisible()
+})
+
+test('missing client has bot onboarding, no fake inactive status or referral link', async ({ page }) => {
+  await page.route('**/api/user/profile', route => route.fulfill({ json: {
+    ...snapshot, clientFound: false,
+    subscription: { ...snapshot.subscription, vpnKey: null, keyState: 'unverified' }, referrals: { link: null },
+  } }))
+  await page.goto('/')
+  await expect(page.getByText(/Откройте бот и нажмите/)).toBeVisible()
+  await expect(page.getByText('Подписка неактивна', { exact: true })).toHaveCount(0)
+  await page.getByRole('navigation').getByRole('link', { name: 'Партнёрам', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Скопировать ссылку' })).toHaveCount(0)
+})
+
+test('preloader runs on every document launch, not tab navigation, even when its image fails', async ({ page }) => {
+  await fixture(page)
+  await page.route('**/straus-running-12.webp', route => route.abort())
+  await page.goto('/')
+  await expect(page.locator('.preloader')).toBeVisible()
+  await expect(page.locator('.preloader')).toHaveCount(0, { timeout: 4000 })
+  await page.getByRole('navigation').getByRole('link', { name: 'Профиль', exact: true }).click()
+  await expect(page).toHaveURL(/\/profile$/)
+  await expect(page.locator('.preloader')).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('.preloader')).toBeVisible()
+  await expect(page.locator('.preloader')).toHaveCount(0, { timeout: 4000 })
+  await expect(page.getByRole('heading', { name: 'Профиль', exact: true })).toBeVisible()
+  await expect(page.locator('.preloader')).toHaveCount(0)
+})
+
+test('running preloader shows twelve intact frames, respects reduced motion and closes at 1500ms', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 })
+  await fixture(page)
+  await page.clock.install({ time: 0 })
+  await page.clock.pauseAt(1000)
+  await page.goto('/')
+  await expect(page.locator('.running-ostrich')).toHaveClass(/ready/)
+  const leg = page.locator('.running-sheet')
+  await expect(page.locator('.sprite-window')).toBeVisible()
+  const transforms = await leg.evaluate(element => {
+    const animation = element.getAnimations()[0]!
+    animation.pause()
+    return Array.from({ length: 12 }, (_, frame) => frame * 500 / 12 + 1).map(time => {
+      animation.currentTime = time
+      return getComputedStyle(element).transform
+    })
+  })
+  expect(new Set(transforms).size).toBe(12)
+  expect(await leg.evaluate(el => getComputedStyle(el).animationDuration)).toBe('0.5s')
+  await expect(page.locator('.preloader .tagline')).toHaveCount(0)
+  await expect(page.locator('.preloader .clouds')).toBeVisible()
+  await expect(page.locator('.dust i')).toHaveCount(4)
+  await expect(page.locator('.sand-grains i')).toHaveCount(18)
+  await page.evaluate(() => {
+    document.getAnimations().forEach(animation => { animation.pause(); animation.currentTime = 241 })
+  })
+  await page.screenshot({ path: '_local/test-results/browser/preloader-running.png' })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await leg.evaluate(el => getComputedStyle(el).animationName)).toBe('none')
+  await expect(page.locator('.dust')).toBeHidden()
+  await page.clock.runFor(1249)
+  await expect(page.locator('.preloader')).not.toHaveClass(/is-leaving/)
+  await page.clock.runFor(1)
+  await expect(page.locator('.preloader')).toHaveClass(/is-leaving/)
+  await page.clock.runFor(249)
+  await expect(page.locator('.preloader')).toHaveCount(1)
+  await page.clock.runFor(1)
+  await expect(page.locator('.preloader')).toHaveCount(0)
+})
+
+test('offline banner preserves account data and clears after reconnection', async ({ page, context }) => {
+  await fixture(page)
+  await page.goto('/profile')
+  await expect(page.getByText(key, { exact: true })).toBeVisible()
+  await context.setOffline(true)
+  await expect(page.getByRole('status').filter({ hasText: 'Слабый интернет или нет сети' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Обновить', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Обновить', exact: true }).click()
+  await expect(page.getByText(key, { exact: true })).toBeVisible()
+  await context.setOffline(false)
+  await expect(page.getByRole('status').filter({ hasText: 'Слабый интернет или нет сети' })).toHaveCount(0)
+})
+
+test('UI kit modal closes with Escape, persistent modal does not, loading button blocks repeat clicks', async ({ page }) => {
+  await fixture(page)
+  await page.goto('/ui')
+  await page.getByRole('button', { name: 'Открыть', exact: true }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Не закрывать снаружи' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.getByRole('button', { name: 'Отмена', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Загрузка', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Ждём', exact: true })).toBeDisabled()
+  await expect(page.getByText('Нажатий: 1', { exact: true })).toBeVisible()
+})
+
+test('mascot follows loading, error and retry states without blocking recovery', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  let release!: () => void
+  let held = new Promise<void>(resolve => { release = resolve })
+  let failed = true
+  await page.route('**/api/user/profile', async route => {
+    await held
+    await route.fulfill(failed ? { status: 502, json: { error: 'upstream' } } : { json: snapshot })
+  })
+  await page.goto('/profile')
+  await expect(page.locator('.preloader')).toHaveCount(0, { timeout: 4000 })
+  const waiting = page.locator('.state-mascot.waiting img')
+  await expect(page.getByText('Загружаем данные…', { exact: true })).toBeVisible()
+  await expect(waiting).toBeVisible()
+  await waiting.evaluate((image: HTMLImageElement) => image.decode())
+  expect(await waiting.evaluate(el => getComputedStyle(el).animationName)).toBe('none')
+  await page.screenshot({ path: '_local/test-results/browser/state-loading.png' })
+  release()
+  const sad = page.locator('.state-mascot.sad img')
+  await expect(sad).toBeVisible()
+  await sad.evaluate((image: HTMLImageElement) => image.decode())
+  await expect(page.getByRole('alert')).toHaveText('Сервис временно недоступен')
+  await page.screenshot({ path: '_local/test-results/browser/state-error.png' })
+  failed = false
+  held = new Promise<void>(resolve => { release = resolve })
+  await page.getByRole('button', { name: 'Повторить', exact: true }).click()
+  await expect(waiting).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Повторить', exact: true })).toHaveCount(0)
+  await expect(page.getByText('Загружаем данные…', { exact: true })).toBeVisible()
+  release()
+  await expect(page.getByText(key, { exact: true })).toBeVisible()
+  await expect(page.locator('.state-mascot')).toHaveCount(0)
+})

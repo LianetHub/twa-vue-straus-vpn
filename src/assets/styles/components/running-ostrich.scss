@@ -1,0 +1,65 @@
+/* Original twelve leg poses plus one immutable body. No limb transforms. */
+.running-ostrich { position: relative; width: 100%; aspect-ratio: 1; isolation: isolate; }
+.running-ostrich .sprite-window { position: absolute; top: 0; left: 0; width: var(--frame-size); height: var(--frame-size); overflow: hidden; z-index: 2; }
+.running-ostrich .running-sheet { display: block; width: calc(var(--frame-size) * 4); height: calc(var(--frame-size) * 3); max-width: none; animation: straus-run 0.5s steps(1, end) infinite; animation-play-state: paused; will-change: transform; }
+.running-ostrich.ready .running-sheet { animation-play-state: running; }
+.running-ostrich .running-sheet { mask: url('../../images/brand/runner-legs-mask.svg') 0 0 / 100% 100% no-repeat; }
+.running-ostrich .runner-body-window { position: absolute; top: 0; left: 0; width: var(--frame-size); height: var(--frame-size); overflow: hidden; z-index: 2; mask: url('../../images/brand/runner-body-mask.svg') 0 0 / 100% 100% no-repeat; transform: translateZ(0); will-change: transform; }
+.running-ostrich .runner-body { display: block; width: calc(var(--frame-size) * 4); height: calc(var(--frame-size) * 3); max-width: none; }
+.running-ostrich .foot-shadow { position: absolute; bottom: 4%; left: 26%; width: 51%; height: 4%; border-radius: 50%; background: radial-gradient(ellipse, #ae842b28, #ae842b00 70%); }
+.running-ostrich .dust { position: absolute; z-index: 1; left: -4%; bottom: 8%; width: 52%; height: 26%; pointer-events: none; }
+.running-ostrich .dust i {
+  position: absolute;
+  inset: 0;
+  background: url('../../images/brand/golden-dust.webp') center / contain no-repeat;
+  transform-origin: 95% 85%;
+  opacity: 0;
+  animation: straus-dust 0.9s ease-out infinite;
+  animation-delay: calc(var(--puff) * -0.225s);
+  will-change: transform, opacity;
+}
+.running-ostrich .sand-grains { position: absolute; z-index: 3; left: 43%; bottom: 9%; pointer-events: none; }
+.running-ostrich .sand-grains i {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 30%;
+  background: #dba532;
+  opacity: 0;
+  animation: straus-grain var(--life) linear infinite;
+  animation-delay: var(--delay);
+}
+.running-ostrich .sand-grains i:nth-child(3n) { background: #f4ce70; }
+.running-ostrich .sand-grains i:nth-child(3n + 1) { background: #b98b2f; }
+.running-ostrich.failed .dust, .running-ostrich.failed .sand-grains, .running-ostrich.failed .foot-shadow { display: none; }
+.running-ostrich:not(.ready) .dust i, .running-ostrich:not(.ready) .sand-grains i { animation-play-state: paused; visibility: hidden; }
+@keyframes straus-run {
+  0%, 100% { transform: translate3d(calc(var(--frame-size) * 0), calc(var(--frame-size) * 0), 0); }
+  8.333333% { transform: translate3d(calc(var(--frame-size) * -1), calc(var(--frame-size) * 0), 0); }
+  16.666667% { transform: translate3d(calc(var(--frame-size) * -2), calc(var(--frame-size) * 0), 0); }
+  25.000000% { transform: translate3d(calc(var(--frame-size) * -3), calc(var(--frame-size) * 0), 0); }
+  33.333333% { transform: translate3d(calc(var(--frame-size) * 0), calc(var(--frame-size) * -1), 0); }
+  41.666667% { transform: translate3d(calc(var(--frame-size) * -1), calc(var(--frame-size) * -1), 0); }
+  50.000000% { transform: translate3d(calc(var(--frame-size) * -2), calc(var(--frame-size) * -1), 0); }
+  58.333333% { transform: translate3d(calc(var(--frame-size) * -3), calc(var(--frame-size) * -1), 0); }
+  66.666667% { transform: translate3d(calc(var(--frame-size) * 0), calc(var(--frame-size) * -2), 0); }
+  75.000000% { transform: translate3d(calc(var(--frame-size) * -1), calc(var(--frame-size) * -2), 0); }
+  83.333333% { transform: translate3d(calc(var(--frame-size) * -2), calc(var(--frame-size) * -2), 0); }
+  91.666667% { transform: translate3d(calc(var(--frame-size) * -3), calc(var(--frame-size) * -2), 0); }
+}
+@keyframes straus-dust {
+  0% { transform: translate(0, 0) scale(0.3) rotate(4deg); opacity: 0; }
+  18% { opacity: 0.34; }
+  55% { opacity: 0.23; }
+  100% { transform: translate(-4rem, -1.15rem) scale(1.35) rotate(-9deg); opacity: 0; }
+}
+@keyframes straus-grain {
+  0% { transform: translate(0, 0) rotate(0); opacity: 0; }
+  12% { opacity: 0.85; }
+  48% { transform: translate(calc(var(--drift) * 0.48), var(--lift)) rotate(90deg); opacity: 0.65; }
+  100% { transform: translate(var(--drift), 0.6rem) rotate(230deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .running-ostrich .running-sheet, .running-ostrich .dust i, .running-ostrich .sand-grains i { animation: none; will-change: auto; }
+  .running-ostrich .dust, .running-ostrich .sand-grains { display: none; }
+}

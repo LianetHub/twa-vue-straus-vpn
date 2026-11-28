@@ -1,0 +1,7 @@
+@use "sass:math";
+
+/// Макетные пиксели при корне 16px → rem.
+/// В собранный CSS попадает только rem: rem(16) компилируется в 1rem.
+@function rem($px) {
+  @return math.div($px, 16) * 1rem;
+}

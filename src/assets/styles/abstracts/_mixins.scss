@@ -1,0 +1,45 @@
+@use "./variables" as *;
+
+@mixin neo-stroke {
+  border: $border-width solid $color-ink;
+}
+
+@mixin card($background: $color-card) {
+  padding: $space-screen;
+  border-radius: $radius-card;
+  background: $background;
+  border: 0.0625rem solid $color-outline;
+}
+
+@mixin button-press {
+  &:hover:not(:disabled) {
+    filter: brightness(1.05);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY($button-edge);
+    box-shadow: none;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+    box-shadow: none;
+  }
+}
+
+@mixin button-accent {
+  min-height: $size-button;
+  border: $border-width solid $color-ink;
+  border-radius: $radius-button;
+  background: $color-accent;
+  color: $color-ink;
+  box-shadow: $shadow-button;
+  font-weight: 700;
+}
+
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
