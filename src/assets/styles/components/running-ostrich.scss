@@ -4,8 +4,11 @@
 .running-ostrich .running-sheet { display: block; width: calc(var(--frame-size) * 4); height: calc(var(--frame-size) * 3); max-width: none; animation: straus-run 0.5s steps(1, end) infinite; animation-play-state: paused; will-change: transform; }
 .running-ostrich.ready .running-sheet { animation-play-state: running; }
 .running-ostrich .running-sheet { mask: url('../../images/brand/runner-legs-mask.svg') 0 0 / 100% 100% no-repeat; }
-.running-ostrich .runner-body-window { position: absolute; top: 0; left: 0; width: var(--frame-size); height: var(--frame-size); overflow: hidden; z-index: 2; mask: url('../../images/brand/runner-body-mask.svg') 0 0 / 100% 100% no-repeat; transform: translateZ(0); will-change: transform; }
-.running-ostrich .runner-body { display: block; width: calc(var(--frame-size) * 4); height: calc(var(--frame-size) * 3); max-width: none; }
+/* A separate 1254px lossless image supplies >3 source pixels per displayed pixel.
+   Keep the body on the normal paint layer: only the original legs animate. */
+.running-ostrich .runner-body-window { position: absolute; top: 0; left: 0; width: var(--frame-size); height: var(--frame-size); z-index: 2; }
+.running-ostrich .runner-body { position: absolute; display: block; left: 7.778%; top: 2.778%; width: 86.111%; height: 86.111%; max-width: none; mask: url('../../images/brand/runner-retina-body-mask.svg') 0 0 / 100% 100% no-repeat; }
+.running-ostrich:not(.ready) .sprite-window, .running-ostrich:not(.ready) .runner-body-window { visibility: hidden; }
 .running-ostrich .foot-shadow { position: absolute; bottom: 4%; left: 26%; width: 51%; height: 4%; border-radius: 50%; background: radial-gradient(ellipse, #ae842b28, #ae842b00 70%); }
 .running-ostrich .dust { position: absolute; z-index: 1; left: -4%; bottom: 8%; width: 52%; height: 26%; pointer-events: none; }
 .running-ostrich .dust i {
