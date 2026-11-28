@@ -36,8 +36,8 @@ for (const width of [320, 375, 430, 1280]) {
     }
     await expect(page.getByText('Подписка активна', { exact: true })).toHaveCount(0)
     await expect(page.getByText('устройств подключено', { exact: true })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'Пополнить баланс' })).toBeVisible()
-    await expect(page.locator('.balance-value')).toHaveText('—')
+    await expect(page.getByRole('link', { name: 'Пополнить баланс' })).toHaveCount(0)
+    await expect(page.locator('.balance')).toHaveCount(0)
     await expect(page.getByRole('link', { name: /Подарить/ })).toHaveCount(0)
     expect(reads()).toBe(1)
     expect(errors).toEqual([])
@@ -104,7 +104,7 @@ test('unavailable routes redirect and profile copies only its own saved key', as
   await expect(page.getByRole('heading', { name: 'Пополнение баланса', exact: true })).toBeVisible()
   await expect(page.getByText('Баланс и пополнение в приложении пока недоступны. Подписку можно оплатить в боте.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Продолжить' })).toHaveCount(0)
-  await expect(page.locator('.balance-value')).toHaveText('—')
+  await expect(page.locator('.balance')).toHaveCount(0)
   await page.getByRole('navigation').getByRole('link', { name: 'Профиль', exact: true }).click()
   await page.getByRole('button', { name: 'Скопировать', exact: true }).click()
   await expect(page.getByText('Ключ скопирован', { exact: true })).toBeVisible()
@@ -257,7 +257,7 @@ test('mascot follows loading, error and retry states without blocking recovery',
   await sad.evaluate((image: HTMLImageElement) => image.decode())
   await expect(page.getByRole('alert')).toHaveText('Сервис временно недоступен')
   await expect(page.locator('.balance-skeleton')).toHaveCount(0)
-  await expect(page.locator('.balance-value')).toHaveText('—')
+  await expect(page.locator('.balance')).toHaveCount(0)
   for (const name of ['Главная', 'Тарифы', 'Партнёрам', 'Профиль']) {
     await page.getByRole('navigation').getByRole('link', { name, exact: true }).click()
     await expect(page.getByRole('alert')).toHaveText('Сервис временно недоступен')
@@ -280,6 +280,14 @@ test('mascot follows loading, error and retry states without blocking recovery',
   await expect(page.locator('.state-mascot')).toHaveCount(0)
   await expect(page.locator('.balance-skeleton')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Профиль', exact: true })).toBeVisible()
+})
+
+test('a loaded zero balance is shown while a missing balance is hidden', async ({ page }) => {
+  await page.route('**/api/user/profile', route => route.fulfill({ json: { ...snapshot, balanceStars: 0 } }))
+  await page.goto('/')
+  await expect(page.locator('.balance-value')).toHaveText('0')
+  await expect(page.getByRole('link', { name: 'Пополнить баланс', exact: true })).toBeVisible()
+  await expect(page.locator('.balance-skeleton')).toHaveCount(0)
 })
 
 test('404 keeps the unknown URL and both home links navigate without reloading', async ({ page }) => {
@@ -305,6 +313,7 @@ for (const status of [500, 401]) {
     await page.goto('/unknown-page')
     await expect(page.getByRole('heading', { name: 'Страница не найдена', exact: true })).toBeVisible()
     await expect(page.locator('.session, .state')).toHaveCount(0)
+    await expect(page.locator('.balance')).toHaveCount(0)
     await page.getByRole('link', { name: 'STRAUS VPN — на главную', exact: true }).click()
     await expect(page).toHaveURL(/\/$/)
     await expect(page.getByRole('heading', { name: 'Страница не найдена', exact: true })).toHaveCount(0)

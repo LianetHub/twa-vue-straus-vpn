@@ -7,11 +7,11 @@ defineProps<{ name: string; balanceStars: number | null; balanceLoading?: boolea
 <template>
   <header class="header">
     <div class="header-card">
-      <RouterLink class="balance" :to="{ name: 'topup' }" aria-label="Пополнить баланс">
+      <RouterLink v-if="balanceLoading || balanceStars !== null" class="balance" :to="{ name: 'topup' }" aria-label="Пополнить баланс">
         <span class="balance-label">Баланс</span>
         <span class="balance-row">
           <span v-if="balanceLoading" class="balance-skeleton" role="status" aria-label="Загружаем баланс" />
-          <span v-else class="balance-value">{{ balanceStars === null ? '—' : balanceStars.toLocaleString('ru-RU') }}</span>
+          <span v-else class="balance-value">{{ balanceStars?.toLocaleString('ru-RU') }}</span>
           <span class="star" aria-hidden="true">⭐</span>
           <Plus class="plus" aria-hidden="true" />
         </span>

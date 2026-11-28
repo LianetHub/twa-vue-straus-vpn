@@ -37,6 +37,13 @@ npm run dev
 
 ## Мок-версия для клиента
 
+**Сейчас корневой `vercel.json` настроен на показ клиенту:** команда
+`npm run build:review`, результат `dist-review`. После push в подключённую
+ветку Vercel берёт эти настройки из репозитория. `VITE_USE_MOCKS` задавать
+в Vercel не нужно: отдельная review-сборка включает макет без Telegram initData.
+Для будущего рабочего запуска замените в `vercel.json` команду на `npm run build`
+и папку результата на `dist`. Обычный локальный `npm run build` остаётся рабочим.
+
 ```sh
 npm run build:review
 npm run test:review
