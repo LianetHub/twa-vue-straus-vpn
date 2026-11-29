@@ -1,0 +1,24 @@
+twa_trial_blocked = sql_value("SELECT CASE WHEN :key LIKE 'vmess://%' OR EXISTS(SELECT 1 FROM straus_trial_grants WHERE client_id=:client) OR EXISTS(SELECT 1 FROM straus_subscriptions WHERE client_id=:client AND vpn_key IS NOT NULL) OR EXISTS(SELECT 1 FROM straus_orders WHERE client_id=:client AND kind IN('subscription','redemption') AND paid_at IS NOT NULL) THEN 1 ELSE 0 END", {"client":client_id,"key":vpn_key})
+if (client.free_trial_taken == 1 or twa_trial_blocked == 1) {
+client.trial_reminder = 0
+tg_send_message(platform_id, 'Бесплатный тест уже использован. Выберите тариф для продления STRAUS VPN.', null, '[{"text":"1 месяц (99 ⭐)","type":"inline"},{"text":"3 месяца (249 ⭐)","type":"inline"},{"text":"6 месяцев (449 ⭐)","type":"inline"},{"text":"1 год (790 ⭐)","type":"inline"},{"text":"Оплатить криптой","type":"inline"}]')
+} else {
+rows = get_records_from_table(1, 0, 5000)
+i = 0
+free = 0
+found = ''
+for (i = 0; i < 5000; i += 1) { if (rows[i]['статус_тест'] == '' and rows[i]['ключ_тест'] != '') { if (found == '') { found = rows[i] } free += 1 } }
+if (found == '') {
+client.trial_reminder = 0
+tg_send_message(platform_id, 'Свободные тестовые ключи временно закончились. Попробуйте позже или обратитесь в поддержку.')
+} else {
+vpn_key = found['ключ_тест']
+edit_record(1, found['ID'], '{"статус_тест": "выдан"}')
+client.free_trial_taken = 1
+client.trial_reminder = 1
+twa_trial_record = sql("INSERT OR IGNORE INTO straus_trial_grants(client_id,telegram_id,vpn_key) VALUES(:client,CAST(:telegram AS TEXT),:key)", {"client":client_id,"telegram":platform_id,"key":vpn_key})
+if (free < 10) { if (project.admin_platform_id != '') { tg_send_message(project.admin_platform_id, '⚠️ В таблице VPN-ключей осталось свободных: ' + free + ' шт.') } }
+tg_send_message(7008956457, '🎁 Бесплатный тест: ' + client_id + ' (' + name + ')\nСвободных ключей: ' + free)
+tg_send_message(platform_id, 'Ваш бесплатный доступ к STRAUS VPN готов!\n\nТест действует 3 дня с момента выдачи ключа. До 2 устройств.\n\nВаш ключ (нажмите, чтобы скопировать):\n<code>' + vpn_key + '</code>\n\nОткройте Happ или Hiddify, добавьте профиль из буфера обмена и включите подключение.', null, '[{"text":"Личный кабинет","url":"https://t.me/Ctrausbot?startapp=home","type":"inline"},{"text":"Инструкция","url":"https://teletype.media/@bott_manager/yFLmqZMxN1uq2","type":"inline"},{"text":"Нужна помощь","type":"inline"}]', 'HTML')
+}
+}

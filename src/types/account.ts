@@ -5,14 +5,16 @@ export interface AccountSnapshot {
   /** Absent until a verified wallet endpoint exists; never assume zero. */
   balanceStars?: number | null
   subscription: {
-    status: 'unknown'
-    endsAt: null
+    status: 'unknown' | 'trial' | 'active' | 'expired' | 'inactive'
+    endsAt: string | null
     deviceLimit: number
     devicesConnected: null
     vpnKey: string | null
     keyState: 'unverified' | 'missing' | 'available'
   }
-  referrals: { link: string | null }
+  referrals: { link: string | null; invited?: number; paid?: number; accruedStars?: number }
+  capabilities?: { commerce: boolean; usdt: boolean; renewal: boolean }
+  orders?: import('./commerce.js').Order[]
 }
 
 export interface BotTariff {

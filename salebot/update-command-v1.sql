@@ -1,0 +1,1 @@
+-- Superseded: use upgrade-v1.sql; command-only update lacks required tables and views.

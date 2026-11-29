@@ -1,33 +1,9 @@
-/**
- * Клиент публичных методов Salebot.
- * Браузер его не импортирует: ключ читается только из process.env.
- * Экраны по-прежнему получают типы этапа 6. Этот модуль пока никто из src/ не вызывает.
- * Этап 16 подставит живой транспорт вместо мока и замапит variables в те типы.
- */
+/** Server-only Salebot transport. Never import from the browser. */
 
 export const SALEBOT_TIMEOUT_MS = 15_000
 
 /** Имя бота из connected_channels. Его же передавать как group_id. */
 export const SALEBOT_GROUP_ID = 'Ctrausbot'
-
-/**
- * Временные ключи конверта. В кабинете Salebot таких имён нет.
- * Этап 16 заменит их на настоящие и не отдаст черновые имена в браузер.
- */
-export const DRAFT_VARIABLE_KEYS = {
-  balanceRub: 'draft_balance_rub',
-  subscriptionStatus: 'draft_subscription_status',
-  subscriptionEndsAt: 'draft_subscription_ends_at',
-  deviceLimit: 'draft_device_limit',
-  devicesConnected: 'draft_devices_connected',
-  vpnKey: 'draft_vpn_key',
-  tariffsJson: 'draft_tariffs_json',
-  referralLink: 'draft_referral_link',
-  referralInvited: 'draft_referral_invited',
-  referralPaid: 'draft_referral_paid',
-  referralAccruedRub: 'draft_referral_accrued_rub',
-  referralAvailableRub: 'draft_referral_available_rub',
-} as const
 
 export class SalebotError extends Error {
   readonly code: string
@@ -69,6 +45,8 @@ export type SalebotClient = {
   findClientByPlatformId(platformIds: string[], groupId: string): Promise<SalebotClientCard[]>
   getVariables(clientId: number): Promise<Record<string, unknown>>
   tgCallback(input: TgCallbackInput): Promise<unknown>
+  saveVariables(clientId: number, variables: Record<string, string>): Promise<void>
+  callback(clientId: number, message: string): Promise<void>
 }
 
 type Env = {
@@ -117,6 +95,14 @@ function asClientCard(value: unknown): SalebotClientCard {
 
 export function createSalebotClient(transport: SalebotTransport): SalebotClient {
   return {
+    async saveVariables(clientId, variables) {
+      const body = await transport.request('save_variables', { method: 'POST', body: { client_id: clientId, variables } })
+      if (failStatus(body)) throw new SalebotError('upstream')
+    },
+    async callback(clientId, message) {
+      const body = await transport.request('callback', { method: 'POST', body: { client_id: clientId, message } })
+      if (failStatus(body)) throw new SalebotError('upstream')
+    },
     async findClientByPlatformId(platformIds, groupId) {
       const body = await transport.request('find_client_id_by_platform_id', {
         method: 'POST',
@@ -177,6 +163,10 @@ export function createLiveTransport(env: Env = process.env): SalebotTransport {
         const text = await response.text()
         if (!response.ok) throw new SalebotError(`http_${response.status}`)
         if (!text) return null
+        // Observed on the live API: save_variables returns text/html with literal ok.
+        if (request.method === 'POST' && ['save_variables', 'callback', 'tg_callback'].includes(action) && text.trim() === 'ok') {
+          return { status: 'success' }
+        }
         try {
           return JSON.parse(text) as unknown
         } catch {

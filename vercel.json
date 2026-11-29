@@ -1,8 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "buildCommand": "npm run build:review",
-  "outputDirectory": "dist-review",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/background.ts": {
+      "maxDuration": 120,
+      "includeFiles": "salebot/{art/*.jpg,reminders.json}"
+    }
+  },
   "rewrites": [
     {
       "source": "/((?!api/).*)",

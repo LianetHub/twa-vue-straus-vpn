@@ -5,17 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "node --experimental-strip-types --import ./scripts/register-ts.mjs scripts/dev.ts",
-    "dev:mock": "node --experimental-strip-types --import ./scripts/register-ts.mjs scripts/dev.ts --mock",
     "build:live": "node scripts/build-live.mjs",
     "build": "node scripts/build-live.mjs",
-    "build:review": "node scripts/build-review.mjs",
-    "dev:review": "vite --config vite.review.config.ts --host 127.0.0.1 --port 5175 --strictPort",
-    "preview:review": "vite preview --config vite.review.config.ts --host 127.0.0.1 --port 5175 --strictPort",
     "check:build": "node scripts/check-live-build.mjs",
     "check:functions": "node scripts/check-functions-build.mjs",
     "preview": "vite preview",
     "test:browser": "playwright test",
-    "test:review": "playwright test --config playwright.review.config.ts",
     "test": "node --experimental-strip-types --import ./scripts/register-ts.mjs --test --test-concurrency=1 scripts/*.test.ts"
   },
   "dependencies": {

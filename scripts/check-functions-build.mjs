@@ -13,7 +13,7 @@ const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, root)
 const cache = resolve(root, 'node_modules/.tmp')
 mkdirSync(cache, { recursive: true })
 const output = mkdtempSync(join(cache, 'functions-'))
-const entries = ['api/telegram/auth.ts', 'api/user/profile.ts', 'api/tariffs.ts']
+const entries = ['api/telegram/auth.ts', 'api/user/profile.ts', 'api/tariffs.ts', 'api/commerce.ts', 'api/background.ts']
 try {
   const options = {
     target: ts.ScriptTarget.ES2021,
@@ -40,13 +40,13 @@ try {
         const { default: handler } = await import(url);
         let status, body;
         const response = { status(code) { status = code; return this; }, json(value) { body = value; return this; }, setHeader() {} };
-        await handler({ method: 'GET', headers: {} }, response);
+        await handler({ method: (url.includes('/commerce.') || url.includes('/background.')) ? 'POST' : 'GET', headers: {} }, response);
         assert.equal(status, 401);
         assert.deepEqual(body, { error: 'unauthorized' });
       }
     `], { encoding: 'utf8', env: { ...process.env, NODE_OPTIONS: '', TELEGRAM_BOT_TOKEN: 'offline-functions-fixture' } })
     if (result.status !== 0) throw new Error(result.stderr || result.error?.message || 'Emitted ESM failed')
-    console.log('Functions: root TypeScript configuration and 3 emitted ESM handlers passed')
+    console.log('Functions: root TypeScript configuration and 5 emitted ESM handlers passed')
   }
 } finally {
   if (!resolve(output).startsWith(cache + sep)) throw new Error('Invalid compiler cache path')

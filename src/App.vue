@@ -5,7 +5,7 @@ import AppLayout from '@/components/layout/AppLayout.vue'
 
 // Every document launch gets a preloader; client-side tab navigation does not.
 const showPreloader = ref(true)
-const holdPreloader = (__VISUAL_PREVIEW__ || import.meta.env.DEV)
+const holdPreloader = import.meta.env.DEV
   && new URLSearchParams(window.location.search).get('preloader') === '1'
 
 function hidePreloader(): void {

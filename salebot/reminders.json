@@ -1,0 +1,27 @@
+{
+  "enabled": false,
+  "requires": "Confirmed Salebot accounting date, timezone conversion, revision-aware sender and delivery test",
+  "buttons": [
+    { "text": "💎 Сменить / продлить тариф", "url": "https://t.me/Ctrausbot?startapp=tariffs" },
+    { "text": "👤 Личный кабинет", "url": "https://t.me/Ctrausbot?startapp=home" }
+  ],
+  "stages": [
+    {
+      "id": "24h",
+      "image": "art/reminder-24h.jpg",
+      "text": "⚠️ Ваша подписка STRAUS VPN скоро закончится\n\nПробный период или текущий тариф подходит к концу — выберите тариф, чтобы оставаться на связи.\n\n🕒 Срок\n├ До окончания: менее 24 часов\n└ Активна до: #{end_date}\n\n🌐 Тариф\n├ Локация: Швеция 🇸🇪\n├ Трафик: безлимит\n└ Устройств: до 2\n\nОткройте тарифы и выберите срок подписки 🔻"
+    },
+    {
+      "id": "10h",
+      "image": "art/reminder-10h.jpg",
+      "text": "⏳ Осталось меньше 10 часов доступа к STRAUS VPN!\n\nПора выбрать тариф, чтобы любимые сервисы оставались под рукой.\n\n🕒 Срок\n├ Осталось: менее 10 часов\n└ Окончание подписки: #{end_date}\n\n🌐 Параметры\n├ Сервер: Швеция 🇸🇪\n└ Устройств: до 2\n\nОткройте тарифы для продления 🔻",
+      "primaryButton": "⚡ Продлить за 99 ⭐"
+    },
+    {
+      "id": "expired",
+      "image": "art/reminder-expired.jpg",
+      "text": "🔒 Ваша подписка STRAUS VPN истекла\n\nСрок действия закончился: #{end_date}.\n\nВаш ключ доступен в личном кабинете. Откройте тарифы, чтобы продлить подписку 🔻",
+      "primaryButton": "🔄 Продлить подписку"
+    }
+  ]
+}

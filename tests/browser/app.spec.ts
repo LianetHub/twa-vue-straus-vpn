@@ -38,32 +38,40 @@ for (const width of [320, 375, 430, 1280]) {
     await expect(page.getByText('устройств подключено', { exact: true })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Пополнить баланс' })).toHaveCount(0)
     await expect(page.locator('.balance')).toHaveCount(0)
-    await expect(page.getByRole('link', { name: /Подарить/ })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /Подарить/ })).toHaveCount(1)
     expect(reads()).toBe(1)
     expect(errors).toEqual([])
     await page.screenshot({ path: `_local/test-results/browser/home-${width}.png` })
   })
 }
 
-test('purchase opens only the bot and returning refreshes reads without creating a payment', async ({ page, context }) => {
-  const reads = await fixture(page)
-  const apiWrites: string[] = []
-  page.on('request', req => { if (req.url().includes('/api/') && req.method() !== 'GET') apiWrites.push(req.url()) })
+test('USDT checkout sends only a catalogue selection and opens the returned invoice', async ({ page, context }) => {
+  await fixture(page)
+  await page.route('**/api/user/profile',route=>route.fulfill({json:{...snapshot,capabilities:{commerce:true,usdt:true,renewal:false}}}))
+  const order={id:'a'.repeat(64),kind:'subscription',tariffId:'1m',method:'usdt',amount:1.5,currency:'USDT',status:'pending',invoiceUrl:'https://t.me/CryptoBot?start=fixture',giftUrl:null,createdAt:'2026-11-29T12:00:00Z'}
+  const writes: Record<string,unknown>[]=[]
+  await page.route('**/api/commerce',route=>{writes.push(route.request().postDataJSON());return route.fulfill({json:{order}})})
   await context.route('https://t.me/**', route => route.fulfill({ body: 'Test bot destination' }))
   await page.goto('/tariffs')
-  await expect(page.getByRole('button', { name: 'Купить в боте' })).toHaveCount(4)
+  await expect(page.getByRole('button', { name: 'Оплатить Telegram Stars' })).toHaveCount(4)
   await expect(page.getByText('99 ⭐', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'USDT', exact: true }).click()
   await expect(page.getByText('1.5 USDT', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Оплатить через CryptoBot' }).first().click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  expect(writes).toHaveLength(0)
+  await page.getByRole('button',{name:'Создать счёт',exact:true}).click()
+  await expect(page).toHaveURL(new RegExp('/orders/'+order.id+'$'))
+  expect(writes[0]?.args).toEqual({kind:'subscription',tariffId:'1m',method:'usdt'})
   const popupPromise = context.waitForEvent('page')
-  await page.getByRole('button', { name: 'Купить в боте' }).first().click()
+  await page.getByRole('button', { name: 'Оплатить через CryptoBot' }).click()
   const popup = await popupPromise
-  await expect(popup).toHaveURL('https://t.me/Ctrausbot')
+  await expect(popup).toHaveURL(order.invoiceUrl)
   await popup.close()
   await page.bringToFront()
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-  await expect.poll(reads).toBe(2)
-  expect(apiWrites).toEqual([])
+  await expect.poll(()=>writes.filter(x=>x.action==='order.get').length).toBeGreaterThan(1)
+  expect(writes.filter(x=>x.action==='order.create')).toHaveLength(1)
   await expect(page.getByText(/Оплата прошла|Оплачено|Успешная оплата/)).toHaveCount(0)
 })
 
@@ -82,9 +90,9 @@ test('returning from bot starts a fresh read even if a pre-purchase request was 
   await page.goto('/')
   await page.getByRole('button', { name: 'Обновить данные', exact: true }).click()
   await expect.poll(() => reads).toBe(2)
-  await page.getByRole('navigation').getByRole('link', { name: 'Тарифы', exact: true }).click()
+  await page.getByRole('navigation').getByRole('link', { name: 'Партнёрам', exact: true }).click()
   const popupPromise = context.waitForEvent('page')
-  await page.getByRole('button', { name: 'Купить в боте' }).first().click()
+  await page.getByRole('button', { name: 'Открыть бонусы в боте' }).click()
   const popup = await popupPromise
   await expect(popup).toHaveURL('https://t.me/Ctrausbot')
   await popup.close()
@@ -92,17 +100,18 @@ test('returning from bot starts a fresh read even if a pre-purchase request was 
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   release()
   await expect.poll(() => reads).toBe(3)
-  await expect(page.getByText('После обновления', { exact: true })).toBeVisible()
+  expect(reads).toBe(3)
 })
 
-test('unavailable routes redirect and profile copies only its own saved key', async ({ page, context }) => {
+test('gift screen exists, disabled topup cannot charge, profile copies only its own key', async ({ page, context }) => {
   await fixture(page)
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/gift')
-  await expect(page).toHaveURL(/\/tariffs$/)
+  await expect(page.getByRole('heading',{name:'Подарить STRAUS VPN',exact:true})).toBeVisible()
   await page.goto('/topup')
   await expect(page.getByRole('heading', { name: 'Пополнение баланса', exact: true })).toBeVisible()
-  await expect(page.getByText('Баланс и пополнение в приложении пока недоступны. Подписку можно оплатить в боте.')).toBeVisible()
+  await expect(page.getByText('Пополнение временно недоступно')).toBeVisible()
+  await expect(page.getByRole('button',{name:'Пополнить через Telegram Stars',exact:true})).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Продолжить' })).toHaveCount(0)
   await expect(page.locator('.balance')).toHaveCount(0)
   await page.getByRole('navigation').getByRole('link', { name: 'Профиль', exact: true }).click()
@@ -333,5 +342,5 @@ test('tariff failure hides the page heading and controls, retry restores the cat
   failed = false
   await page.getByRole('button', { name: 'Повторить', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Тарифы', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Купить в боте', exact: true })).toHaveCount(4)
+  await expect(page.getByRole('button', { name: 'Оплатить Telegram Stars', exact: true })).toHaveCount(4)
 })

@@ -2,9 +2,10 @@
 import { computed, ref, watch } from 'vue'
 import sadUrl from '@/assets/images/brand/straus-sad.webp'
 import waitingUrl from '@/assets/images/brand/straus-waiting.webp'
+import happyUrl from '@/assets/images/brand/straus-mascot.webp'
 
-const props = defineProps<{ mood: 'sad' | 'waiting'; compact?: boolean }>()
-const source = computed(() => props.mood === 'sad' ? sadUrl : waitingUrl)
+const props = defineProps<{ mood: 'sad' | 'waiting' | 'happy'; compact?: boolean }>()
+const source = computed(() => props.mood === 'sad' ? sadUrl : props.mood === 'happy' ? happyUrl : waitingUrl)
 const failed = ref(false)
 watch(source, () => { failed.value = false })
 </script>

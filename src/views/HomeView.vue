@@ -7,9 +7,12 @@ import { useAccountStore } from '@/stores/account'
 import { openBot } from '@/services/bot'
 import BrandHero from '@/components/common/BrandHero.vue'
 import RefreshButton from '@/components/common/RefreshButton.vue'
+import giftImage from '@/assets/images/brand/straus-gift.webp'
 
 const store = useAccountStore()
 const keyAvailable = computed(() => store.snapshot?.subscription.keyState === 'available')
+const statusLabel = computed(() => ({ unknown: 'Ваш VPN', trial: 'Бесплатный тест 3 дня', active: 'Подписка активна', expired: 'Подписка закончилась', inactive: 'Подписка не активна' })[store.snapshot?.subscription.status ?? 'unknown'])
+const endDate = computed(() => store.snapshot?.subscription.endsAt ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(store.snapshot.subscription.endsAt)) : null)
 </script>
 
 <template>
@@ -17,11 +20,11 @@ const keyAvailable = computed(() => store.snapshot?.subscription.keyState === 'a
   <BrandHero />
   <AccountState v-slot="{ account }">
     <AppCard tone="accent" class="panel">
-      <h1 class="title">Ваш VPN</h1>
+      <h1 class="title">{{ statusLabel }}</h1>
       <p v-if="!account.clientFound">Откройте бот и нажмите «Начать», чтобы пользоваться сервисом.</p>
       <p v-else-if="keyAvailable">Ваш сохранённый ключ доступен в профиле.</p>
       <p v-else>Ваш ключ и сведения о подписке доступны в боте.</p>
-      <p class="note">Срок действия подписки здесь пока не отображается.</p>
+      <p v-if="endDate" class="note">{{ account.subscription.status === 'expired' ? 'Действовала до' : 'Активна до' }} {{ endDate }}</p>
       <div class="devices">
         <span>До 2 устройств одновременно</span>
         <span class="note">Условие тарифов STRAUS VPN</span>
@@ -31,6 +34,7 @@ const keyAvailable = computed(() => store.snapshot?.subscription.keyState === 'a
       <RefreshButton :loading="store.loading" @click="store.fetch(true)" />
       <RouterLink class="tariffs" :to="{ name: 'tariffs' }">Посмотреть тарифы</RouterLink>
     </AppCard>
+    <RouterLink class="gift-card" :to="{ name: 'gift' }"><span><span class="note">Поделись быстрым VPN</span><strong>Подарить Straus ↗</strong></span><img :src="giftImage" alt="Страус держит подарок в клюве" width="110" height="146" loading="lazy" /></RouterLink>
   </AccountState>
   </div>
 </template>
@@ -45,4 +49,8 @@ const keyAvailable = computed(() => store.snapshot?.subscription.keyState === 'a
 .devices { display: flex; flex-direction: column; gap: 0.35rem; @include card($color-surface); }
 .connect { display: block; padding: 1rem; margin-bottom: $button-edge; text-align: center; font-weight: 700; @include button-accent; @include button-press; }
 .tariffs { text-align: center; text-decoration: underline; font-weight: 700; }
+.gift-card { display: flex; align-items: center; gap: 0.5rem; padding: 1rem; background: $color-accent; border: 2px solid $color-ink; border-radius: 1.5rem; text-decoration: none; }
+.gift-card>span { display: flex; flex: 1; flex-direction: column; gap: 0.75rem; }
+.gift-card strong { font-size: 1.25rem; }
+.gift-card img { object-fit: contain; }
 </style>

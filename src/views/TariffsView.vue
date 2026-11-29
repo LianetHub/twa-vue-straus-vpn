@@ -1,12 +1,14 @@
 ﻿<script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { Coins, Star } from 'lucide-vue-next'
 import AppButton from '@/components/common/AppButton.vue'
 import AppCard from '@/components/common/AppCard.vue'
-import AppModal from '@/components/common/AppModal.vue'
+import OrderCheckout from '@/components/payments/OrderCheckout.vue'
 import ScreenState from '@/components/common/ScreenState.vue'
-import { getTariffs, useMocks } from '@/services/account.service'
-import { openBot } from '@/services/bot'
+import { getTariffs } from '@/services/account.service'
+import { useAccountStore } from '@/stores/account'
+import { useRoute } from 'vue-router'
+import type { OrderInput, PaymentMethod } from '@/types/commerce'
 import { captureError } from '@/services/session'
 import type { BotTariff } from '@/types/account'
 import type { AppError } from '@/types/error'
@@ -16,6 +18,11 @@ const loading = ref(false)
 const error = ref<AppError | null>(null)
 const currency = ref<'stars' | 'usdt'>('stars')
 const selected = ref<BotTariff | null>(null)
+const input = ref<OrderInput | null>(null)
+const account = useAccountStore()
+const route = useRoute()
+const enabled = computed(() => account.snapshot?.capabilities?.commerce === true)
+const currencyEnabled = computed(() => enabled.value && (currency.value === 'stars' || account.snapshot?.capabilities?.usdt === true))
 async function load() {
   if (loading.value) return
   loading.value = true
@@ -24,13 +31,9 @@ async function load() {
   catch (cause) { error.value = captureError(cause) }
   finally { loading.value = false }
 }
-function purchase(tariff: BotTariff) {
-  if (useMocks) selected.value = tariff
-  else openBot()
-}
-function continuePurchase() {
-  selected.value = null
-  openBot()
+function purchase(tariff: BotTariff, method: PaymentMethod = currency.value) {
+  selected.value = tariff
+  input.value = {kind: route.query.gift === '1' ? 'gift' : 'subscription', tariffId: tariff.id, method}
 }
 onMounted(load)
 </script>
@@ -38,7 +41,7 @@ onMounted(load)
 <template>
   <div class="screen">
     <ScreenState fill :loading="tariffs === null && !error" :error="error?.kind" :retrying="loading" @retry="load">
-    <h1 class="title">Тарифы</h1>
+    <h1 class="title">{{ route.query.gift === '1' ? 'Выберите подарок' : 'Тарифы' }}</h1>
     <p class="intro">Выберите удобный способ оплаты и срок подписки</p>
     <div class="currency-switch" :class="{ 'is-usdt': currency === 'usdt' }" role="group" aria-label="Способ оплаты">
       <span class="currency-indicator" aria-hidden="true" />
@@ -46,24 +49,19 @@ onMounted(load)
       <button type="button" :aria-pressed="currency === 'usdt'" @click="currency = 'usdt'"><Coins aria-hidden="true" />USDT</button>
     </div>
     <p class="payment-note">{{ currency === 'stars' ? 'Оплата звёздами Telegram через бот' : 'Оплата USDT через CryptoBot — счёт создаётся в боте' }}</p>
+    <p v-if="!currencyEnabled" role="status">Оплата временно недоступна</p>
       <AppCard v-for="tariff in tariffs" :key="tariff.id" class="tariff">
         <div class="tariff-heading">
           <h2>{{ tariff.title }}</h2>
           <span v-if="currency === 'stars'" class="price">{{ tariff.priceStars }} <span aria-label="Telegram Stars">⭐</span></span>
           <span v-else class="price">{{ tariff.priceUsdt }} <span class="unit">USDT</span></span>
         </div>
-        <AppButton block @click="purchase(tariff)">Купить в боте</AppButton>
+        <AppButton block :disabled="!currencyEnabled" @click="purchase(tariff)">{{ currency === 'stars' ? 'Оплатить Telegram Stars' : 'Оплатить через CryptoBot' }}</AppButton>
+        <AppButton v-if="enabled && account.balanceStars !== null" block variant="secondary" @click="purchase(tariff, 'balance')">Оплатить с баланса · {{ tariff.priceStars }} ⭐</AppButton>
       </AppCard>
-      <p class="note">В чате выберите нужный тариф и способ оплаты ещё раз. До 2 устройств на один ключ. Итоговую цену проверьте в счёте бота.</p>
+      <p class="note">До 2 устройств на один ключ. Оплачивайте только счёт с выбранным тарифом и суммой.</p>
     </ScreenState>
-    <AppModal v-if="useMocks" :open="selected !== null" :title="selected ? `Оплата подписки на ${selected.title}` : 'Оплата подписки'" @close="selected = null">
-      <template v-if="selected">
-        <p class="note">Сумма к оплате</p>
-        <p class="checkout-price">{{ currency === 'stars' ? selected.priceStars : selected.priceUsdt }} <span class="checkout-unit">{{ currency === 'stars' ? 'Telegram Stars' : 'USDT' }}</span></p>
-        <p class="checkout-note">{{ currency === 'stars' ? 'Для оплаты перейдите в @Ctrausbot и выберите этот тариф. Бот выставит счёт в Telegram Stars.' : 'Для оплаты перейдите в @Ctrausbot, выберите этот тариф и USDT. Бот выдаст ссылку на счёт CryptoBot.' }}</p>
-      </template>
-      <template #footer><AppButton block @click="continuePurchase">{{ currency === 'stars' ? 'Купить в боте' : 'Оплатить через CryptoBot' }}</AppButton></template>
-    </AppModal>
+    <OrderCheckout :input="input" :title="`${route.query.gift === '1' ? 'Подарок' : 'Подписка'} на ${selected?.title ?? ''}`" :price="input?.method === 'usdt' ? `${selected?.priceUsdt} USDT` : `${selected?.priceStars} ⭐`" @close="input = null" />
   </div>
 </template>
 

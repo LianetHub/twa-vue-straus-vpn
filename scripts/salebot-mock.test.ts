@@ -1,3 +1,4 @@
+import { DRAFT_VARIABLE_KEYS } from './fixtures/salebot.js'
 /**
  * Конверт мока Salebot. Сеть и ключ не используются.
  */
@@ -5,9 +6,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { MOCK_PLATFORM_ID, MOCK_SALEBOT_CLIENT_ID, createMockTransport } from '../lib/salebot-mock.js'
+import { MOCK_PLATFORM_ID, MOCK_SALEBOT_CLIENT_ID, createMockTransport } from './fixtures/salebot.js'
 import {
-  DRAFT_VARIABLE_KEYS,
   SALEBOT_GROUP_ID,
   SalebotError,
   createLiveTransport,

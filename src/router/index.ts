@@ -61,8 +61,10 @@ routes.push(
   {
     path: '/gift',
     name: 'gift',
-    redirect: { name: 'tariffs' },
+    component: () => import('@/views/GiftView.vue'),
+    meta: { title: 'Подарить подписку', telegramBack: true },
   },
+  { path: '/orders/:id', name: 'order', component: () => import('@/views/OrderView.vue'), meta: { title: 'Оплата', telegramBack: true } },
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
