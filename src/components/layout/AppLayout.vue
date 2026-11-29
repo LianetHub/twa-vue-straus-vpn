@@ -9,16 +9,12 @@ import StateMascot from '@/components/common/StateMascot.vue'
 import ScreenState from '@/components/common/ScreenState.vue'
 import { useOnline } from '@/composables/useOnline'
 import { sessionRejected } from '@/services/session'
-import { bindBackButton, getLaunchFirstName, setBackButtonVisible } from '@/services/telegram'
+import { bindBackButton, setBackButtonVisible } from '@/services/telegram'
 import { useAccountStore } from '@/stores/account'
 import { consumeBotReturn } from '@/services/bot'
 import { errorMessage } from '@/utils/error-messages'
 
 const account = useAccountStore()
-const headerName = computed(() => {
-  if (account.snapshot) return account.snapshot.user.firstName
-  return getLaunchFirstName() ?? ''
-})
 const online = useOnline()
 const sessionMessage = errorMessage('unauthorized')
 const router = useRouter()
@@ -68,7 +64,7 @@ watch(
 <template>
   <div class="layout">
     <main ref="screen" class="layout-screen">
-      <AppHeader :name="headerName" :balance-stars="account.balanceStars" :balance-loading="account.loading || waitingForAccount" />
+      <AppHeader :balance-stars="account.balanceStars" :balance-loading="account.loading || waitingForAccount" />
       <OfflineBanner v-if="!online || account.error?.kind === 'timeout'" :loading="account.loading" @retry="account.fetch(true)" />
       <div v-if="sessionRejected && !isNotFound" class="session">
         <StateMascot mood="sad" />

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import wordmarkUrl from '@/assets/images/brand/straus-wordmark.webp'
 import { Plus } from 'lucide-vue-next'
-defineProps<{ name: string; balanceStars: number | null; balanceLoading?: boolean }>()
+defineProps<{ balanceStars: number | null; balanceLoading?: boolean }>()
 </script>
 
 <template>
@@ -20,7 +20,6 @@ defineProps<{ name: string; balanceStars: number | null; balanceLoading?: boolea
         <RouterLink class="brand-mark" :to="{ name: 'home' }" aria-label="STRAUS VPN — на главную">
           <img class="wordmark" :src="wordmarkUrl" alt="STRAUS VPN" width="1200" height="230" />
         </RouterLink>
-        <p v-if="name" class="name">{{ name }}</p>
       </div>
     </div>
   </header>
@@ -67,15 +66,4 @@ defineProps<{ name: string; balanceStars: number | null; balanceLoading?: boolea
 .brand-mark { display: flex; align-items: center; width: 10rem; max-width: 100%; min-height: 2.75rem; border-radius: 0.375rem; }
 .brand-mark:focus-visible { outline: $border-width solid $color-ink; outline-offset: 0.25rem; }
 .wordmark { display: block; width: 100%; height: auto; }
-.name {
-  margin: 0;
-  max-width: 100%;
-  overflow: hidden;
-  color: #456177;
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1.1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 </style>

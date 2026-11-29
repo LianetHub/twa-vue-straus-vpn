@@ -28,7 +28,8 @@ for (const width of [320, 375, 430, 1280]) {
     const reads = await fixture(page)
     await page.goto('/')
     await expect(page.getByRole('heading', { name: 'Ваш VPN', exact: true })).toBeVisible()
-    for (const [tab, heading] of [['Тарифы', 'Тарифы'], ['Профиль', 'Профиль'], ['Партнёрам', 'Партнёрам'], ['Главная', 'Ваш VPN']]) {
+    await expect(page.locator('header')).not.toContainText(snapshot.user.firstName)
+    for (const [tab, heading] of [['Тарифы', 'Тарифы'], ['Профиль', `Профиль — ${snapshot.user.firstName}`], ['Партнёрам', 'Партнёрам'], ['Главная', 'Ваш VPN']]) {
       await page.getByRole('navigation').getByRole('link', { name: tab, exact: true }).click()
       await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -73,6 +74,20 @@ test('USDT checkout sends only a catalogue selection and opens the returned invo
   await expect.poll(()=>writes.filter(x=>x.action==='order.get').length).toBeGreaterThan(1)
   expect(writes.filter(x=>x.action==='order.create')).toHaveLength(1)
   await expect(page.getByText(/Оплата прошла|Оплачено|Успешная оплата/)).toHaveCount(0)
+})
+
+test('profile hides empty payment history and shows it after an order appears', async ({ page }) => {
+  let hasPayment = false
+  const order = { id: 'b'.repeat(64), kind: 'subscription', tariffId: '1m', method: 'stars', amount: 99, currency: 'XTR', status: 'fulfilled', invoiceUrl: null, giftUrl: null, createdAt: '2026-11-29T12:00:00Z' }
+  await page.route('**/api/user/profile', route => route.fulfill({ json: { ...snapshot, orders: hasPayment ? [order] : [] } }))
+  await page.goto('/profile')
+  await expect(page.getByRole('heading', { name: `Профиль — ${snapshot.user.firstName}`, exact: true })).toBeVisible()
+  await expect(page.getByText('История платежей', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Платежей пока нет', { exact: true })).toHaveCount(0)
+  hasPayment = true
+  await page.getByRole('button', { name: 'Обновить данные', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'История платежей', exact: true })).toBeVisible()
+  await expect(page.locator('.history-item')).toContainText('99 ⭐')
 })
 
 test('returning from bot starts a fresh read even if a pre-purchase request was still pending', async ({ page, context }) => {
@@ -166,7 +181,7 @@ test('preloader runs on every document launch, not tab navigation, even when its
   await page.reload()
   await expect(page.locator('.preloader')).toBeVisible()
   await expect(page.locator('.preloader')).toHaveCount(0, { timeout: 4000 })
-  await expect(page.getByRole('heading', { name: 'Профиль', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: `Профиль — ${snapshot.user.firstName}`, exact: true })).toBeVisible()
   await expect(page.locator('.preloader')).toHaveCount(0)
 })
 
