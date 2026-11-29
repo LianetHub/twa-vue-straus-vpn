@@ -4,6 +4,7 @@ import { createLiveTransport,createSalebotClient,SalebotError } from '../lib/sal
 import { callBridge,parseOrder,record } from '../lib/commerce.js'
 import { telegramCall } from '../lib/telegram-payments.js'
 import { reconcileCheckout } from '../lib/checkout.js'
+import { checkLegacyCryptoInvoice } from '../lib/crypto-payments.js'
 import { runBackground,sendReminder } from '../lib/background.js'
 
 export const maxDuration=120
@@ -27,6 +28,10 @@ export default async function handler(req:NodeRequest,res:NodeResponse):Promise<
    return result
   }
   const result=await runBackground({service,starPage:offset=>telegramCall('getStarTransactions',{offset,limit:100}),sendReminder,
+   legacyCrypto:async job=>{
+    if(typeof job.invoiceId!=='string'||typeof job.tariffId!=='string'||typeof job.cutoverAt!=='number')throw new SalebotError('upstream')
+    return checkLegacyCryptoInvoice({invoiceId:job.invoiceId,tariffId:job.tariffId,cutoverAt:job.cutoverAt})
+   },
    crypto:async job=>{
     const id=Number(job.clientId),tg=Number(job.telegramId)
     if(!Number.isSafeInteger(id)||id<=0||!Number.isSafeInteger(tg)||tg<=0)throw new SalebotError('upstream')

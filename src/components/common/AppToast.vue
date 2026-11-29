@@ -20,7 +20,6 @@ const { message } = useToast()
   bottom: calc(#{$size-nav} + #{$space-screen} + var(--inset-bottom));
   left: 50%;
   width: calc(100% - 2rem);
-  max-width: $layout-max-width;
   margin: 0;
   padding: 0.75rem 1rem;
   border-radius: $radius-button;

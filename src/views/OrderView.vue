@@ -38,7 +38,7 @@ onUnmounted(()=>{window.removeEventListener('focus',returned);document.removeEve
    <p v-if="order.status==='awaiting_key'">Готовим ваш ключ. Повторно платить не нужно.</p>
    <p v-else-if="order.status==='fulfilled'">{{order.kind==='gift'?'Отправьте ссылку тому, кому хотите подарить VPN.':order.kind==='topup'?'Звёзды зачислены на баланс.':'Ваш ключ доступен в профиле.'}}</p>
    <p v-else-if="order.status==='pending'">После оплаты вернитесь сюда и проверьте статус.</p>
-   <AppButton v-if="order.status==='pending'&&order.invoiceUrl" block @click="openPayment(order.invoiceUrl)">{{order.method==='usdt'?'Оплатить через CryptoBot':'Оплатить Telegram Stars'}}</AppButton>
+   <AppButton v-if="order.status==='pending'&&order.invoiceUrl" block @click="openPayment(order.invoiceUrl)">{{order.method==='usdt'?'Оплатить через CryptoBot':'Открыть счёт в боте'}}</AppButton>
    <p v-else-if="order.status==='pending'&&!order.invoiceUrl">Готовим счёт. Нажмите «Проверить ещё раз» через несколько секунд.</p>
    <template v-if="order.giftUrl"><p class="gift-link">{{order.giftUrl}}</p><AppButton block @click="copyGift">Скопировать подарок</AppButton></template>
   </AppCard>

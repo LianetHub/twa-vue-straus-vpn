@@ -3,10 +3,12 @@ import { test } from 'node:test'
 import { createStarsInvoice, findStarsPayment } from '../lib/telegram-payments.js'
 
 const order={id:'a'.repeat(64),kind:'subscription' as const,tariffId:'1m',method:'stars' as const,status:'pending' as const,amount:99,currency:'XTR' as const,createdAt:'2026-11-29T00:00:00Z',invoiceUrl:null,giftUrl:null}
-test('Stars invoice uses server order amount and namespaced payload, without recurring billing',async()=>{
+test('Stars sends a single-chat invoice to the authenticated payer with nonempty start parameter',async()=>{
  let sent:Record<string,unknown>={}
- const call=async(method:string,body:Record<string,unknown>)=>{assert.equal(method,'createInvoiceLink');sent=body;return 'https://t.me/$invoice'}
- assert.equal(await createStarsInvoice(order,call),'https://t.me/$invoice')
+ const call=async(method:string,body:Record<string,unknown>)=>{assert.equal(method,'sendInvoice');sent=body;return {message_id:1,chat:{id:42}}}
+ assert.equal(await createStarsInvoice(order,42,call),'https://t.me/Ctrausbot')
+ assert.equal(sent.chat_id,42)
+ assert.equal(sent.start_parameter,order.id)
  assert.equal(sent.payload,'straus:'+order.id)
  assert.equal(sent.currency,'XTR')
  assert.deepEqual(sent.prices,[{label:'STRAUS VPN',amount:99}])

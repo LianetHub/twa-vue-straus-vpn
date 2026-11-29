@@ -35,6 +35,25 @@ test('background endpoint rejects missing and incorrect secrets before any remot
  } finally {if(old===undefined)delete process.env.WORKER_SECRET;else process.env.WORKER_SECRET=old}
 })
 
+test('legacy invoice queue rotates before verification and reports provider failures independently',async()=>{
+ const {runBackground}=await import('../lib/background.js')
+ const calls:Array<{action:string,args?:Record<string,unknown>}>=[]
+ const deps={service:async(action:string,args?:Record<string,unknown>)=>{
+  calls.push({action,args})
+  if(action==='worker.claim')return {enabled:true,lease:'lease'}
+  if(action==='worker.state')return {starsOffset:0}
+  if(action==='worker.legacy.next')return {job:{invoiceId:'123',tariffId:'1m',cutoverAt:100}}
+  return {}
+ },starPage:async()=>({transactions:[]}),crypto:async()=>{},sendReminder:async()=>1,
+ legacyCrypto:async()=>({status:'paid',amount:150,paidAt:200})}
+ await runBackground(deps)
+ assert.equal(calls.find(c=>c.action==='worker.legacy.result')?.args?.paidAt,200)
+ assert.ok(calls.findIndex(c=>c.action==='worker.legacy.touch')<calls.findIndex(c=>c.action==='worker.legacy.result'))
+ const result=await runBackground({...deps,legacyCrypto:async()=>{throw Error('offline')}})
+ assert.deepEqual('failed' in result?result.failed:[],['legacy_crypto'])
+ assert.equal(calls.at(-1)?.action,'worker.release')
+})
+
 test('definitive Telegram rejection schedules a retry while an ambiguous timeout does not',async()=>{
  const {sendReminder,runBackground}=await import('../lib/background.js')
  const oldFetch=globalThis.fetch,oldToken=process.env.TELEGRAM_BOT_TOKEN

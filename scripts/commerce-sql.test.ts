@@ -139,6 +139,18 @@ test('invoice lease belongs to one worker; verified receipt settles the owned or
  db.close()
 })
 
+test('Stars delivery is attempted once and receipts remain reconcilable after a lost send response',()=>{
+ const db=setup()
+ command(db,'order','order.create',{kind:'topup',method:'stars',amountStars:100})
+ assert.equal(command(db,'first-attempt','invoice.claim',{orderId:'order'}).claimId,'first-attempt')
+ db.exec('UPDATE straus_invoice_jobs SET claimed_at=unixepoch()-120')
+ assert.equal(command(db,'retry-attempt','invoice.claim',{orderId:'order'}).claimId,null)
+ const result=command(db,'confirm-without-attach','payment.confirm',{orderId:'order',paymentId:'charge',provider:'stars',currency:'XTR',amount:100,invoiceId:'straus:order',paidAt:Math.floor(Date.now()/1000)})
+ assert.equal(result.order.status,'fulfilled')
+ assert.equal(db.prepare('SELECT balance FROM straus_accounts WHERE client_id=1').get()!.balance,100)
+ db.close()
+})
+
 test('unpaid Stars intent does not block another tariff or gift; delayed receipt preserves the actual paid time',()=>{
  const db=setup();credit(db,'gift-money',1000,2)
  command(db,'abandoned','order.create',{kind:'subscription',tariffId:'1m',method:'stars'})

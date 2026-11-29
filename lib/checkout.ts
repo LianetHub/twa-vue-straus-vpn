@@ -14,7 +14,7 @@ export async function reconcileCheckout(client: SalebotClient, clientId: number,
     const lease=await callBridge(client,clientId,telegramId,'invoice.claim',{orderId:order.id})
     if(typeof lease.claimId!=='string')return order
     const invoice=order.method==='usdt'?await createCryptoInvoice(order)
-      :{invoiceUrl:await createStarsInvoice(order),invoiceId:'straus:'+order.id}
+      :{invoiceUrl:await createStarsInvoice(order,telegramId),invoiceId:'straus:'+order.id}
     const attached=await callBridge(client,clientId,telegramId,'invoice.attach',{
       orderId:order.id,claimId:lease.claimId,...invoice,
     })

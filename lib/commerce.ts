@@ -28,7 +28,7 @@ export function safeInvoiceUrl(value: unknown, method: string): string | null {
  if(typeof value!=='string') throw new SalebotError('upstream')
  const url=new URL(value)
  if(url.protocol!=='https:' || url.username || url.password || url.port || url.hash) throw new SalebotError('upstream')
- const valid=method==='stars' ? url.hostname==='t.me' && /^\/\$[A-Za-z0-9_-]+$/.test(url.pathname)
+ const valid=method==='stars' ? url.hostname==='t.me' && (/^\/\$[A-Za-z0-9_-]+$/.test(url.pathname) || (url.pathname==='/Ctrausbot'&&!url.search))
  : method==='usdt' && ((url.hostname==='t.me' && /^\/CryptoBot\/?$/i.test(url.pathname) && !!url.searchParams.get('start')) || (url.hostname==='pay.crypt.bot' && /^\/[A-Za-z0-9_-]+$/.test(url.pathname)))
  if(!valid) throw new SalebotError('upstream')
  return url.href

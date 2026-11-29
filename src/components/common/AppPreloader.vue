@@ -46,15 +46,14 @@ onUnmounted(() => {
 .preloader {
   position: fixed;
   z-index: $z-preloader;
-  inset: 0 auto 0 50%;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: min(100%, $layout-max-width);
+  width: 100%;
   padding: calc(3rem + var(--inset-top)) 1.5rem calc(1.75rem + var(--inset-bottom));
   overflow: hidden;
   background: $gradient-sky;
-  transform: translateX(-50%);
   transition: opacity $duration-base ease;
 }
 .is-leaving { opacity: 0; }

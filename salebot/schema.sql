@@ -202,17 +202,23 @@ WHEN NEW.action NOT LIKE 'worker.%' BEGIN
  SELECT o.id,NEW.id FROM straus_orders o WHERE NEW.action='invoice.claim'
  AND o.id=json_extract(NEW.args,'$.orderId') AND o.client_id=NEW.client_id
  AND o.status='pending' AND o.method IN('stars','usdt') AND o.invoice_url IS NULL
+ AND (o.method<>'stars' OR o.invoice_attempted=0)
  AND (SELECT value FROM straus_config WHERE name='commerce_enabled')='1'
  AND (SELECT value FROM straus_config WHERE name='migration_ready')='1'
  ON CONFLICT(order_id) DO UPDATE SET claim_id=excluded.claim_id,claimed_at=unixepoch()
  WHERE straus_invoice_jobs.claimed_at<unixepoch()-60;
+ -- sendInvoice is not idempotent. Persist its payload before the network call
+ -- and never resend the same order after an ambiguous delivery/timeout.
+ UPDATE straus_orders SET invoice_attempted=1,invoice_id='straus:'||id,invoice_url='https://t.me/Ctrausbot'
+ WHERE NEW.action='invoice.claim' AND method='stars' AND id=json_extract(NEW.args,'$.orderId') AND client_id=NEW.client_id
+ AND EXISTS(SELECT 1 FROM straus_invoice_jobs j WHERE j.order_id=straus_orders.id AND j.claim_id=NEW.id);
  UPDATE straus_commands SET response=json_object('claimId',
  (SELECT claim_id FROM straus_invoice_jobs WHERE order_id=json_extract(NEW.args,'$.orderId') AND claim_id=NEW.id))
  WHERE id=NEW.id AND NEW.action='invoice.claim';
 
  UPDATE straus_orders SET invoice_id=json_extract(NEW.args,'$.invoiceId'),invoice_url=json_extract(NEW.args,'$.invoiceUrl')
  WHERE NEW.action='invoice.attach' AND id=json_extract(NEW.args,'$.orderId') AND client_id=NEW.client_id
- AND status='pending' AND invoice_url IS NULL
+ AND status='pending' AND (invoice_url IS NULL OR (method='stars' AND invoice_url='https://t.me/Ctrausbot'))
  AND length(json_extract(NEW.args,'$.invoiceId')) BETWEEN 1 AND 256
  AND json_extract(NEW.args,'$.invoiceUrl') LIKE 'https://%'
  AND EXISTS(SELECT 1 FROM straus_invoice_jobs j WHERE j.order_id=straus_orders.id AND j.claim_id=json_extract(NEW.args,'$.claimId'));

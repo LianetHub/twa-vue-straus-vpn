@@ -192,7 +192,6 @@ onBeforeUnmount(() => {
 
 .modal-dialog {
   width: 100%;
-  max-width: $layout-max-width;
   @include card($color-surface);
 
   &:focus {

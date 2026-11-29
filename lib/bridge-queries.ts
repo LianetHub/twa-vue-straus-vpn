@@ -13,7 +13,7 @@ AND json_extract(j,'$.expiresAt') BETWEEN unixepoch() AND unixepoch()+60
 AND :question='twa_v1_'||json_extract(j,'$.nonce')
 AND length(json_extract(j,'$.nonce'))=32 AND json_extract(j,'$.nonce') NOT GLOB '*[^a-f0-9]*'
 AND length(json_extract(j,'$.id'))=64 AND json_extract(j,'$.id') NOT GLOB '*[^a-f0-9]*'
-AND json_extract(j,'$.action') IN('profile','order.create','order.get','gift.claim','invoice.claim','invoice.attach','payment.confirm','order.expire','worker.claim','worker.state','worker.stars','worker.touch','worker.release','worker.reminder.claim','worker.reminder.done','worker.reminder.retry')
+AND json_extract(j,'$.action') IN('profile','order.create','order.get','gift.claim','invoice.claim','invoice.attach','payment.confirm','order.expire','worker.claim','worker.state','worker.stars','worker.touch','worker.release','worker.reminder.claim','worker.reminder.done','worker.reminder.retry','worker.legacy.next','worker.legacy.touch','worker.legacy.result')
 AND json_type(j,'$.args')='object'`.trim()
 
 export const responseSql = `

@@ -61,3 +61,19 @@ export async function checkCryptoInvoice(order: Order, call: CryptoCall = crypto
   }
   return {status:invoice.status as 'active'|'expired'}
 }
+
+/** Old Salebot invoices had no payload. IDs come only from its private queue. */
+export async function checkLegacyCryptoInvoice(job:{invoiceId:string;tariffId:string;cutoverAt:number},call:CryptoCall=cryptoCall) {
+  const prices:Record<string,number[]>={'1m':[150,250],'3m':[400,650],'6m':[700,1150],'12m':[1200,2000]}
+  if(!/^\d{1,20}$/.test(job.invoiceId)||!Number.isSafeInteger(job.cutoverAt)||job.cutoverAt<=0||!prices[job.tariffId])throw new SalebotError('invalid')
+  const result=record(await call('getInvoices',{invoice_ids:job.invoiceId}))
+  if(!Array.isArray(result.items)||result.items.length!==1)throw new SalebotError('upstream')
+  const invoice=record(result.items[0]),amount=cents(invoice.amount)
+  if(String(invoice.invoice_id)!==job.invoiceId||invoice.asset!=='USDT'||invoice.currency_type!=='crypto'
+    ||!prices[job.tariffId]!.includes(amount)||(invoice.payload!=null&&invoice.payload!=='')
+    ||!['active','expired','paid'].includes(String(invoice.status)))throw new SalebotError('upstream')
+  if(invoice.status!=='paid')return {status:invoice.status as 'active'|'expired'}
+  const paidAt=typeof invoice.paid_at==='string'?Date.parse(invoice.paid_at)/1000:NaN
+  if(!Number.isFinite(paidAt)||paidAt<=0||paidAt>Date.now()/1000+60)throw new SalebotError('upstream')
+  return paidAt<job.cutoverAt?{status:'historical' as const}:{status:'paid' as const,amount,paidAt:Math.floor(paidAt)}
+}

@@ -1,0 +1,9 @@
+/* Service client has no messenger and differs from the API worker client. */
+if (client_id == 1069463368) {
+twa_timer_on = sql_value("SELECT COALESCE((SELECT value FROM straus_config WHERE name='timer_enabled'),'0')")
+if (twa_timer_on == '1') {
+twa_next = message(client_id, '', 2147326270, 120)
+twa_tick = requests_post('https://twa-vue-straus-vpn.vercel.app/api/background', 'json', {'Authorization': 'Bearer ' + client.twa_worker_secret}, '', '{}')
+client.twa_timer_last_result = twa_tick
+}
+}

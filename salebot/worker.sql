@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS straus_star_receipts(
 );
 CREATE TABLE IF NOT EXISTS straus_worker_checks(order_id TEXT PRIMARY KEY,checked_at INTEGER NOT NULL);
 CREATE TRIGGER IF NOT EXISTS straus_worker_execute AFTER INSERT ON straus_commands
-WHEN NEW.action LIKE 'worker.%' BEGIN
+WHEN NEW.action LIKE 'worker.%' AND NEW.action NOT LIKE 'worker.legacy.%' BEGIN
  UPDATE straus_commands SET response=json_object('error',CASE
  WHEN CAST(NEW.client_id AS TEXT)<>COALESCE((SELECT value FROM straus_config WHERE name='worker_client_id'),'') THEN 'forbidden'
  WHEN NEW.action NOT IN('worker.claim','worker.state','worker.stars','worker.touch','worker.release','worker.reminder.claim','worker.reminder.done','worker.reminder.retry') THEN 'invalid_action'

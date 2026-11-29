@@ -13,6 +13,7 @@ export type BackgroundDependencies={
  service:Service
  starPage:(offset:number)=>Promise<unknown>
  crypto:(job:Record<string,unknown>)=>Promise<void>
+ legacyCrypto?:(job:Record<string,unknown>)=>Promise<Record<string,unknown>>
  sendReminder:(job:Reminder)=>Promise<number>
 }
 
@@ -38,6 +39,17 @@ export async function runBackground(deps:BackgroundDependencies) {
     await deps.service('worker.touch',{lease,orderId:record(job.order).id})
     await deps.crypto(job)
    } catch {failed.push('crypto')}
+  }
+  if(deps.legacyCrypto){
+   try {
+    const legacy=await deps.service('worker.legacy.next',{lease})
+    if(legacy.job){
+     const job=record(legacy.job)
+     await deps.service('worker.legacy.touch',{lease,invoiceId:job.invoiceId})
+     const receipt=await deps.legacyCrypto(job)
+     await deps.service('worker.legacy.result',{lease,invoiceId:job.invoiceId,...receipt})
+    }
+   } catch {failed.push('legacy_crypto')}
   }
   if(state.reminder){
    const r=record(state.reminder)
