@@ -112,11 +112,10 @@ test('USDT checkout sends only a catalogue selection and opens the returned invo
   await page.getByRole('button', { name: 'Оплатить через CryptoBot' }).first().click()
   await expect(page.getByRole('dialog')).toBeVisible()
   expect(writes).toHaveLength(0)
-  await page.getByRole('button',{name:'Создать счёт',exact:true}).click()
+  const popupPromise = context.waitForEvent('page')
+  await page.getByRole('button',{name:'Оплатить через CryptoBot',exact:true}).last().click()
   await expect(page).toHaveURL(new RegExp('/orders/'+order.id+'$'))
   expect(writes[0]?.args).toEqual({kind:'subscription',tariffId:'1m',method:'usdt'})
-  const popupPromise = context.waitForEvent('page')
-  await page.getByRole('button', { name: 'Оплатить через CryptoBot' }).click()
   const popup = await popupPromise
   await expect(popup).toHaveURL(order.invoiceUrl)
   await popup.close()
@@ -125,6 +124,25 @@ test('USDT checkout sends only a catalogue selection and opens the returned invo
   await expect.poll(()=>writes.filter(x=>x.action==='order.get').length).toBeGreaterThan(1)
   expect(writes.filter(x=>x.action==='order.create')).toHaveLength(1)
   await expect(page.getByText(/Оплата прошла|Оплачено|Успешная оплата/)).toHaveCount(0)
+})
+
+test('Stars checkout creates a personal invoice before opening the bot, without an extra order-page click', async ({ page, context }) => {
+  await fixture(page)
+  await page.route('**/api/user/profile', route => route.fulfill({json:{...snapshot,capabilities:{commerce:true,usdt:true}}}))
+  const order={id:'c'.repeat(64),kind:'subscription',tariffId:'1m',method:'stars',amount:99,currency:'XTR',status:'pending',invoiceUrl:'https://t.me/Ctrausbot',giftUrl:null,createdAt:'2026-11-29T12:00:00Z'}
+  const writes: Record<string,unknown>[]=[]
+  await page.route('**/api/commerce',route=>{writes.push(route.request().postDataJSON());return route.fulfill({json:{order}})})
+  await context.route('https://t.me/**',route=>route.fulfill({body:'Personal invoice chat'}))
+  await page.goto('/tariffs')
+  await page.getByRole('button',{name:'Оплатить Telegram Stars',exact:true}).first().click()
+  const popupPromise=context.waitForEvent('page')
+  await page.getByRole('dialog').getByRole('button',{name:'Оплатить Telegram Stars',exact:true}).click()
+  const popup=await popupPromise
+  await expect(popup).toHaveURL(order.invoiceUrl)
+  expect(writes.filter(x=>x.action==='order.create')).toHaveLength(1)
+  expect(writes[0]?.args).toEqual({kind:'subscription',tariffId:'1m',method:'stars'})
+  await expect(page).toHaveURL(new RegExp('/orders/'+order.id+'$'))
+  await popup.close()
 })
 
 test('profile hides empty payment history and shows it after an order appears', async ({ page }) => {

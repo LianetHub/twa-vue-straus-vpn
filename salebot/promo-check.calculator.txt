@@ -1,0 +1,38 @@
+/* Table 4 remains the editable catalogue; SQL grants each client/code once. */
+code_in = lower(strip(promo_code))
+rid = 0
+bonus = 0
+limit = 0
+used = 0
+rows = get_records_from_table(4, 0, 5000)
+for (i = 0; i < 5000; i += 1) {
+if (rows[i]['код'] != '' and lower(rows[i]['код']) == code_in) {
+rid = rows[i]['ID']
+bonus = int(rows[i]['бонус_звезд'])
+limit = int(rows[i]['лимит_активаций'])
+used = int(rows[i]['использовано'])
+}
+}
+if (client.promo_used == '' or client.promo_used == null) {
+client.promo_used = ''
+}
+already = contains(';' + client.promo_used + ';', ';' + code_in + ';')
+promo_already = 0
+if (already == true) {
+promo_already = 1
+}
+promo_valid = 0
+promo_bonus = 0
+twa_promo_request = sql_value("SELECT lower(hex(randomblob(16)))")
+twa_promo_write = sql("INSERT OR IGNORE INTO straus_promo_requests(id,client_id,telegram_id,campaign_id,code,bonus,max_uses,legacy_uses,legacy_already) VALUES(:id,:client,CAST(:telegram AS TEXT),:campaign,:code,:bonus,:maximum,:used,:already)", {"id":twa_promo_request,"client":client_id,"telegram":platform_id,"campaign":rid,"code":code_in,"bonus":bonus,"maximum":limit,"used":used,"already":promo_already})
+promo_valid = sql_value("SELECT COALESCE((SELECT result FROM straus_promo_requests WHERE id=:id AND client_id=:client),0)", {"id":twa_promo_request,"client":client_id})
+if (promo_valid == 1) {
+promo_bonus = sql_value("SELECT amount FROM straus_promo_redemptions WHERE request_id=:id AND client_id=:client AND historical=0", {"id":twa_promo_request,"client":client_id})
+promo_used_new = sql_value("SELECT used FROM straus_promos WHERE id=:campaign", {"campaign":rid})
+edit_record(4, rid, {"использовано":promo_used_new})
+if (client.promo_used == '') {
+client.promo_used = code_in
+} else {
+client.promo_used = client.promo_used + ';' + code_in
+}
+}

@@ -1,0 +1,2 @@
+﻿/* Confirmation only; the checking SQL transaction already granted the bonus. */
+delivery_msg = sql_value("SELECT COALESCE((SELECT '✅ Промокод активирован! На баланс в личном кабинете начислено ' || amount || ' ⭐. Нажмите «Открыть кабинет», чтобы использовать бонусы.' FROM straus_promo_redemptions WHERE request_id=:id AND client_id=:client AND historical=0),'Не удалось подтвердить начисление. Введите промокод ещё раз.')", {"id":twa_promo_request,"client":client_id})

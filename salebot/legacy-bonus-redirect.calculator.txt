@@ -1,0 +1,3 @@
+﻿/* Legacy bonus button now opens the shared Mini App balance; no debit here. */
+delivery_msg = 'Бонусы доступны в личном кабинете STRAUS VPN. Нажмите «Открыть кабинет», выберите тариф и «Оплатить с баланса».'
+twa_checkout_route = 'miniapp'

@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const schema = readFileSync('salebot/schema.sql', 'utf8')
-const all = [schema, ...['bridge.sql', 'reminders.sql', 'worker.sql', 'trial.sql', 'legacy-cutover.sql'].map(file => readFileSync('salebot/' + file, 'utf8'))].join('\n')
+const all = [schema, ...['bridge.sql', 'reminders.sql', 'worker.sql', 'trial.sql', 'legacy-cutover.sql', 'promos.sql'].map(file => readFileSync('salebot/' + file, 'utf8'))].join('\n')
 const drops = [...all.matchAll(/CREATE (TRIGGER|VIEW) IF NOT EXISTS (straus_\w+)/g)]
   .map(([, kind, name]) => `DROP ${kind} IF EXISTS ${name};`).join('\n')
 const subscription = schema.match(/CREATE TABLE IF NOT EXISTS straus_subscriptions\([\s\S]+?\n\);/)[0]
