@@ -34,7 +34,7 @@ const endDate = computed(() => store.snapshot?.subscription.endsAt ? new Intl.Da
       <RefreshButton :loading="store.loading" @click="store.fetch(true)" />
       <RouterLink class="tariffs" :to="{ name: 'tariffs' }">Посмотреть тарифы</RouterLink>
     </AppCard>
-    <RouterLink class="gift-card" :to="{ name: 'gift' }"><span><span class="note">Поделись быстрым VPN</span><strong>Подарить <span class="gift-label-end">Straus ↗</span></strong></span><img :src="giftImage" alt="Страус держит подарок в клюве" width="110" height="146" loading="lazy" /></RouterLink>
+    <RouterLink class="gift-card" :to="{ name: 'gift' }"><span><span class="note">Поделись быстрым VPN</span><strong>Подарить Straus</strong></span><img :src="giftImage" alt="Страус держит подарок в клюве" width="110" height="146" loading="lazy" /></RouterLink>
   </AccountState>
   </div>
 </template>
@@ -52,6 +52,5 @@ const endDate = computed(() => store.snapshot?.subscription.endsAt ? new Intl.Da
 .gift-card { display: flex; align-items: center; gap: 0.5rem; padding: 1rem; background: $color-accent; border: 2px solid $color-ink; border-radius: 1.5rem; text-decoration: none; }
 .gift-card>span { display: flex; flex: 1; flex-direction: column; gap: 0.75rem; }
 .gift-card strong { font-size: 1.25rem; }
-.gift-label-end { white-space: nowrap; }
 .gift-card img { object-fit: contain; }
 </style>

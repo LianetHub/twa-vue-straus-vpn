@@ -28,7 +28,6 @@ function refreshAfterBot() {
   if (document.visibilityState === 'visible' && consumeBotReturn()) void account.refreshAfterReturn()
 }
 onMounted(() => {
-  void account.fetch()
   window.addEventListener('focus', refreshAfterBot)
   document.addEventListener('visibilitychange', refreshAfterBot)
 })

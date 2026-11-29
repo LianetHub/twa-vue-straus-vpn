@@ -1,21 +1,19 @@
 ﻿<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { Coins, Star } from 'lucide-vue-next'
 import AppButton from '@/components/common/AppButton.vue'
 import AppCard from '@/components/common/AppCard.vue'
 import OrderCheckout from '@/components/payments/OrderCheckout.vue'
 import ScreenState from '@/components/common/ScreenState.vue'
-import { getTariffs } from '@/services/account.service'
+import { useTariffsStore } from '@/stores/tariffs'
 import { useAccountStore } from '@/stores/account'
 import { useRoute } from 'vue-router'
 import type { OrderInput, PaymentMethod } from '@/types/commerce'
-import { captureError } from '@/services/session'
 import type { BotTariff } from '@/types/account'
-import type { AppError } from '@/types/error'
 
-const tariffs = ref<BotTariff[] | null>(null)
-const loading = ref(false)
-const error = ref<AppError | null>(null)
+const catalogue = useTariffsStore()
+const { items: tariffs, loading, error } = storeToRefs(catalogue)
 const currency = ref<'stars' | 'usdt'>('stars')
 const selected = ref<BotTariff | null>(null)
 const input = ref<OrderInput | null>(null)
@@ -23,24 +21,16 @@ const account = useAccountStore()
 const route = useRoute()
 const enabled = computed(() => account.snapshot?.capabilities?.commerce === true)
 const currencyEnabled = computed(() => enabled.value && (currency.value === 'stars' || account.snapshot?.capabilities?.usdt === true))
-async function load() {
-  if (loading.value) return
-  loading.value = true
-  error.value = null
-  try { tariffs.value = await getTariffs() }
-  catch (cause) { error.value = captureError(cause) }
-  finally { loading.value = false }
-}
 function purchase(tariff: BotTariff, method: PaymentMethod = currency.value) {
   selected.value = tariff
   input.value = {kind: route.query.gift === '1' ? 'gift' : 'subscription', tariffId: tariff.id, method}
 }
-onMounted(load)
+onMounted(() => catalogue.fetch())
 </script>
 
 <template>
   <div class="screen">
-    <ScreenState fill :loading="tariffs === null && !error" :error="error?.kind" :retrying="loading" @retry="load">
+    <ScreenState fill :loading="tariffs === null && !error" :error="error?.kind" :retrying="loading" @retry="catalogue.fetch(true)">
     <h1 class="title">{{ route.query.gift === '1' ? 'Выберите подарок' : 'Тарифы' }}</h1>
     <p class="intro">Выберите удобный способ оплаты и срок подписки</p>
     <div class="currency-switch" :class="{ 'is-usdt': currency === 'usdt' }" role="group" aria-label="Способ оплаты">

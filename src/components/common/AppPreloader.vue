@@ -1,23 +1,27 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import RunningOstrich from '@/components/common/RunningOstrich.vue'
 import wordmarkUrl from '@/assets/images/brand/straus-wordmark.webp'
 
-const props = defineProps<{ persistent?: boolean }>()
+const props = withDefaults(defineProps<{ persistent?: boolean; ready?: boolean }>(), { ready: true })
 
 const FADE_MS = 250
-const PRELOADER_MS = 1500 - FADE_MS
+const PRELOADER_MS = 1500
 const emit = defineEmits<{ done: []; closed: [] }>()
 const leaving = ref(false)
+const minimumElapsed = ref(false)
 let holdTimer = 0
 let fadeTimer = 0
 onMounted(() => {
-  if (props.persistent) return
   holdTimer = window.setTimeout(() => {
-    leaving.value = true
-    emit('done')
-    fadeTimer = window.setTimeout(() => emit('closed'), FADE_MS)
+    minimumElapsed.value = true
   }, PRELOADER_MS)
+})
+watch(() => [minimumElapsed.value, props.ready, props.persistent], () => {
+  if (!minimumElapsed.value || !props.ready || props.persistent || leaving.value) return
+  leaving.value = true
+  emit('done')
+  fadeTimer = window.setTimeout(() => emit('closed'), FADE_MS)
 })
 onUnmounted(() => {
   window.clearTimeout(holdTimer)

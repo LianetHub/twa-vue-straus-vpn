@@ -20,6 +20,57 @@ async function fixture(page: Page) {
   return () => reads
 }
 
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/tariffs', route => route.fulfill({ json: tariffs }))
+})
+
+test('startup exits to a retry screen when profile initialization times out', async ({ page }) => {
+  await page.route('**/api/user/profile', () => {})
+  await page.clock.install()
+  await page.clock.pauseAt(new Date())
+  await page.goto('/')
+  await expect(page.locator('.preloader')).toBeVisible()
+  await page.clock.runFor(15000)
+  await expect(page.locator('.preloader')).toHaveClass(/is-leaving/)
+  await page.clock.runFor(250)
+  await expect(page.locator('.preloader')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Повторить', exact: true })).toBeVisible()
+  await expect(page.getByText('Слабый интернет или нет сети', { exact: true })).toBeVisible()
+})
+
+test('startup waits for profile and prefetched tariffs, then reuses tariffs across tabs', async ({ page }) => {
+  let releaseProfile!: () => void
+  let releaseTariffs!: () => void
+  const profileReady = new Promise<void>(resolve => { releaseProfile = resolve })
+  const tariffsReady = new Promise<void>(resolve => { releaseTariffs = resolve })
+  let tariffReads = 0
+  await page.route('**/api/user/profile', async route => { await profileReady; await route.fulfill({ json: snapshot }) })
+  await page.route('**/api/tariffs', async route => { tariffReads++; await tariffsReady; await route.fulfill({ json: tariffs }) })
+  await page.clock.install()
+  await page.clock.pauseAt(new Date())
+  await page.goto('/')
+  await expect(page.locator('.preloader')).toBeVisible()
+  await page.clock.runFor(2000)
+  await expect(page.locator('.preloader')).toHaveCount(1)
+  await expect(page.locator('.preloader')).not.toHaveClass(/is-leaving/)
+  await expect.poll(() => tariffReads).toBe(1)
+  releaseProfile()
+  await expect(page.locator('.home h1')).toHaveText('Ваш VPN')
+  await expect(page.locator('.preloader')).not.toHaveClass(/is-leaving/)
+  releaseTariffs()
+  await expect(page.locator('.preloader')).toHaveClass(/is-leaving/)
+  await page.clock.runFor(250)
+  await expect(page.locator('.preloader')).toHaveCount(0)
+  for (let visit = 0; visit < 2; visit++) {
+    await page.getByRole('navigation').getByRole('link', { name: 'Тарифы', exact: true }).click()
+    await expect(page.locator('.tariff')).toHaveCount(4)
+    await expect(page.getByText('Загружаем данные…', { exact: true })).toHaveCount(0)
+    await page.getByRole('navigation').getByRole('link', { name: 'Главная', exact: true }).click()
+  }
+  expect(tariffReads).toBe(1)
+  await expect(page.locator('.gift-card')).not.toContainText('↗')
+})
+
 for (const width of [320, 375, 430, 1280]) {
   test(`four tabs and long key fit at ${width}px without claiming active subscription`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
@@ -185,7 +236,7 @@ test('preloader runs on every document launch, not tab navigation, even when its
   await expect(page.locator('.preloader')).toHaveCount(0)
 })
 
-test('running preloader shows twelve intact frames, respects reduced motion and closes at 1500ms', async ({ page }) => {
+test('running preloader shows twelve intact frames and waits at least 1500ms before fading', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 })
   await fixture(page)
   await page.clock.install({ time: 0 })
@@ -215,7 +266,7 @@ test('running preloader shows twelve intact frames, respects reduced motion and 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   expect(await leg.evaluate(el => getComputedStyle(el).animationName)).toBe('none')
   await expect(page.locator('.dust')).toBeHidden()
-  await page.clock.runFor(1249)
+  await page.clock.runFor(1499)
   await expect(page.locator('.preloader')).not.toHaveClass(/is-leaving/)
   await page.clock.runFor(1)
   await expect(page.locator('.preloader')).toHaveClass(/is-leaving/)
@@ -266,16 +317,10 @@ test('mascot follows loading, error and retry states without blocking recovery',
     await route.fulfill(failed ? { status: 502, json: { error: 'upstream' } } : { json: snapshot })
   })
   await page.goto('/profile')
-  await expect(page.locator('.preloader')).toHaveCount(0, { timeout: 4000 })
+  await expect(page.locator('.preloader')).toBeVisible()
   const waiting = page.locator('.state-mascot.waiting img')
-  await expect(page.getByText('Загружаем данные…', { exact: true })).toBeVisible()
-  await expect(page.getByRole('status', { name: 'Загружаем баланс', exact: true })).toBeVisible()
-  await expect(page.locator('.balance-value')).toHaveCount(0)
-  await expect(waiting).toBeVisible()
-  await waiting.evaluate((image: HTMLImageElement) => image.decode())
-  expect(await waiting.evaluate(el => getComputedStyle(el).animationName)).toBe('none')
-  await page.screenshot({ path: '_local/test-results/browser/state-loading.png' })
   release()
+  await expect(page.locator('.preloader')).toHaveCount(0, { timeout: 4000 })
   const sad = page.locator('.state-mascot.sad img')
   await expect(sad).toBeVisible()
   await sad.evaluate((image: HTMLImageElement) => image.decode())
@@ -296,6 +341,9 @@ test('mascot follows loading, error and retry states without blocking recovery',
   held = new Promise<void>(resolve => { release = resolve })
   await page.getByRole('button', { name: 'Повторить', exact: true }).click()
   await expect(waiting).toBeVisible()
+  await waiting.evaluate((image: HTMLImageElement) => image.decode())
+  expect(await waiting.evaluate(el => getComputedStyle(el).animationName)).toBe('none')
+  await page.screenshot({ path: '_local/test-results/browser/state-loading.png' })
   await expect(page.getByRole('button', { name: 'Повторить', exact: true })).toHaveCount(0)
   await expect(page.locator('.balance-skeleton')).toBeVisible()
   await expect(page.getByText('Загружаем данные…', { exact: true })).toBeVisible()
@@ -303,7 +351,7 @@ test('mascot follows loading, error and retry states without blocking recovery',
   await expect(page.getByText(key, { exact: true })).toBeVisible()
   await expect(page.locator('.state-mascot')).toHaveCount(0)
   await expect(page.locator('.balance-skeleton')).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Профиль', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: `Профиль — ${snapshot.user.firstName}`, exact: true })).toBeVisible()
 })
 
 test('a loaded zero balance is shown while a missing balance is hidden', async ({ page }) => {
